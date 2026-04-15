@@ -8,7 +8,7 @@ import { environment } from '../../environments/environment';
 })
 export class MatiereService {
 
-  private apiUrl = `${environment.apiBaseUrl}/api/admin/matieres`;
+  private apiUrl = `${environment.apiBaseUrl}/api/matieres`;
 
   constructor(private http: HttpClient) {}
 

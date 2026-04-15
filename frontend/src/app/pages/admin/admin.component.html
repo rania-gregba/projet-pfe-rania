@@ -1,4 +1,4 @@
-﻿<div class="admin-shell" [dir]="currentLang === 'ar' ? 'rtl' : 'ltr'">
+<div class="admin-shell" [dir]="currentLang === 'ar' ? 'rtl' : 'ltr'">
 
   <!-- ======== SIDEBAR ======== -->
   <aside class="sidebar">
@@ -102,14 +102,40 @@
         </span>
         <span>{{ text('bot') }}</span>
       </button>
+
+      <button class="nav-item" (click)="goToKnowledgeBase()">
+        <span class="nav-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+        </span>
+        <span>Base RAG</span>
+        <span class="nav-badge">IA</span>
+      </button>
     </nav>
 
     <div class="sidebar-footer">
       <button class="lang-btn-side" (click)="toggleLanguage()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+        </svg>
         {{ text('next_lang') }}
       </button>
+      <button class="theme-btn-side" (click)="toggleTheme()">
+        <svg *ngIf="isDark" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+        </svg>
+        <svg *ngIf="!isDark" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        {{ isDark ? 'Mode Clair' : 'Mode Sombre' }}
+      </button>
       <button class="logout-btn-side" (click)="logout()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
           <polyline points="16 17 21 12 16 7"/>
           <line x1="21" y1="12" x2="9" y2="12"/>
@@ -135,8 +161,17 @@
         <span *ngIf="activeTab === 'chat'">{{ text('bot') }}</span>
       </div>
       <div class="topbar-right">
+        <button class="theme-toggle-btn" (click)="toggleTheme()" title="Thème">
+          <svg *ngIf="isDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+          </svg>
+          <svg *ngIf="!isDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
         <span class="admin-badge">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           </svg>
           {{ text('admin_badge') }}
@@ -150,42 +185,54 @@
       <div *ngIf="activeTab === 'stats'" class="section-fade">
         <div class="stats-grid">
           <div class="stat-card card-indigo">
-            <div class="stat-icon-box"><span>D</span></div>
+            <div class="stat-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
             <div class="stat-body">
               <div class="stat-num">{{ stats.totalDocuments }}</div>
               <div class="stat-label">{{ text('documents') }}</div>
             </div>
           </div>
           <div class="stat-card card-purple">
-            <div class="stat-icon-box"><span>M</span></div>
+            <div class="stat-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
             <div class="stat-body">
               <div class="stat-num">{{ stats.totalMessages }}</div>
               <div class="stat-label">{{ text('messages') }}</div>
             </div>
           </div>
           <div class="stat-card card-cyan">
-            <div class="stat-icon-box"><span>U</span></div>
+            <div class="stat-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
             <div class="stat-body">
               <div class="stat-num">{{ stats.totalUsers }}</div>
               <div class="stat-label">{{ text('users') }}</div>
             </div>
           </div>
           <div class="stat-card card-amber">
-            <div class="stat-icon-box"><span>P</span></div>
+            <div class="stat-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </div>
             <div class="stat-body">
               <div class="stat-num">{{ stats.totalFilieres || 0 }}</div>
               <div class="stat-label">{{ text('manage_programs') }}</div>
             </div>
           </div>
           <div class="stat-card card-rose">
-            <div class="stat-icon-box"><span>R</span></div>
+            <div class="stat-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+            </div>
             <div class="stat-body">
               <div class="stat-num">{{ stats.totalSalles || 0 }}</div>
               <div class="stat-label">{{ text('manage_rooms') }}</div>
             </div>
           </div>
           <div class="stat-card card-teal">
-            <div class="stat-icon-box"><span>S</span></div>
+            <div class="stat-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            </div>
             <div class="stat-body">
               <div class="stat-num">{{ stats.totalMatieres || 0 }}</div>
               <div class="stat-label">{{ text('manage_subjects') }}</div>
@@ -198,21 +245,27 @@
           <h3 class="card-title">{{ text('users_breakdown') }}</h3>
           <div class="roles-row">
             <div class="role-pill pill-blue">
-              <span class="pill-icon">S</span>
+              <span class="pill-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+              </span>
               <div>
                 <div class="pill-count">{{ stats.nbEtudiants || 0 }}</div>
                 <div class="pill-label">{{ text('students') }}</div>
               </div>
             </div>
             <div class="role-pill pill-green">
-              <span class="pill-icon">P</span>
+              <span class="pill-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </span>
               <div>
                 <div class="pill-count">{{ stats.nbProfesseurs || 0 }}</div>
                 <div class="pill-label">{{ text('professors') }}</div>
               </div>
             </div>
             <div class="role-pill pill-red">
-              <span class="pill-icon">A</span>
+              <span class="pill-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </span>
               <div>
                 <div class="pill-count">{{ stats.nbAdmins || 0 }}</div>
                 <div class="pill-label">{{ text('admins') }}</div>
@@ -226,7 +279,9 @@
       <div *ngIf="activeTab === 'identities'" class="section-fade">
         <div class="identity-layout">
           <div class="identity-info-card">
-            <div class="icard-icon">ID</div>
+            <div class="icard-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="1.5" width="36" height="36"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
             <h3>{{ text('identity_how') }}</h3>
             <ol class="icard-steps">
               <li>{{ text('identity_step1') }}</li>
@@ -246,7 +301,7 @@
             <div class="form-field">
               <label class="field-label">{{ text('identity_role') }}</label>
               <select [(ngModel)]="identityData.role" class="field-select">
-                <option value="STUDENT">{{ text('students') }} (12)</option>
+                <option value="USER">{{ text('students') }} (12)</option>
                 <option value="PROFESSEUR">{{ text('professors') }} (8)</option>
               </select>
             </div>
@@ -357,25 +412,33 @@
       <div *ngIf="activeTab === 'gestion'" class="section-fade">
         <div class="gestion-grid">
           <div class="gestion-card gc-indigo" (click)="goToFilieres()">
-            <div class="gc-icon">P</div>
+            <div class="gc-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="28" height="28"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </div>
             <h3>{{ text('manage_programs') }}</h3>
             <p>{{ text('manage_programs_desc') }}</p>
             <div class="gc-count">{{ stats.totalFilieres || 0 }}</div>
           </div>
           <div class="gestion-card gc-cyan" (click)="goToSalles()">
-            <div class="gc-icon">R</div>
+            <div class="gc-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="28" height="28"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+            </div>
             <h3>{{ text('manage_rooms') }}</h3>
             <p>{{ text('manage_rooms_desc') }}</p>
             <div class="gc-count">{{ stats.totalSalles || 0 }}</div>
           </div>
           <div class="gestion-card gc-amber" (click)="goToMatieres()">
-            <div class="gc-icon">S</div>
+            <div class="gc-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="28" height="28"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            </div>
             <h3>{{ text('manage_subjects') }}</h3>
             <p>{{ text('manage_subjects_desc') }}</p>
             <div class="gc-count">{{ stats.totalMatieres || 0 }}</div>
           </div>
           <div class="gestion-card gc-rose" (click)="goToPlanning()">
-            <div class="gc-icon">T</div>
+            <div class="gc-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="28" height="28"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="14" x2="8.01" y2="14"/><line x1="12" y1="14" x2="12.01" y2="14"/><line x1="16" y1="14" x2="16.01" y2="14"/></svg>
+            </div>
             <h3>{{ text('timetable') }}</h3>
             <p>{{ text('manage_timetable_desc') }}</p>
             <div class="gc-count">{{ stats.totalCreneaux || 0 }}</div>

@@ -10,7 +10,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/notes")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = {"http://localhost:4200", "http://localhost:61748"})
 public class NoteController {
 
     private final NoteService noteService;
@@ -20,8 +20,14 @@ public class NoteController {
     }
 
     @PostMapping
-    public ResponseEntity<Note> ajouterNote(@RequestBody NoteRequest request) {
-        return ResponseEntity.ok(noteService.ajouterNote(request));
+    public ResponseEntity<?> ajouterNote(@RequestBody NoteRequest request) {
+        try {
+            return ResponseEntity.ok(noteService.ajouterNote(request));
+        } catch (RuntimeException e) {
+            java.util.Map<String, String> error = new java.util.HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
     }
 
     @GetMapping("/etudiant/{id}")
@@ -39,6 +45,17 @@ public class NoteController {
         return ResponseEntity.ok(noteService.getAllNotes());
     }
     
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateNote(@PathVariable Long id, @RequestBody NoteRequest request) {
+        try {
+            return ResponseEntity.ok(noteService.updateNote(id, request));
+        } catch (RuntimeException e) {
+            java.util.Map<String, String> error = new java.util.HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<?> supprimerNote(@PathVariable Long id) {
         noteService.supprimerNote(id);

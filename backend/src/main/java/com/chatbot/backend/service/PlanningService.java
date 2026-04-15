@@ -137,7 +137,7 @@ public class PlanningService {
         filiereRepository.findById(filiereId)
                 .orElseThrow(() -> new RuntimeException("Filière non trouvée"));
 
-        List<Matiere> matieres = matiereRepository.findByFiliereId(filiereId);
+        List<Matiere> matieres = matiereRepository.findByAnyFiliereId(filiereId);
         List<Salle> sallesDisponibles = salleRepository.findByDisponible(true);
 
         if (matieres.isEmpty()) {
@@ -182,40 +182,54 @@ public class PlanningService {
                 profIdx++;
             }
 
+            int placed = 0;
+            int maxRetries = 3; // Maximum retries per slot to prevent infinite loop
+
             for (int i = 0; i < nbCreneaux && jourIdx < jours.length; i++) {
-                try {
-                    Salle salle = sallesDisponibles.get(salleIdx % sallesDisponibles.size());
-                    LocalTime debut = heuresDebut[creneauIdx];
-                    LocalTime fin = debut.plusMinutes(90);
+                int retryCount = 0;
+                boolean slotPlaced = false;
 
-                    EmploiDuTemps creneau = creerCreneau(
-                            jours[jourIdx],
-                            debut,
-                            fin,
-                            matiere.getId(),
-                            salle.getId(),
-                            filiereId,
-                            assignProfId,
-                            "Groupe A", // Random
-                            semestre
-                    );
-                    planning.add(creneau);
+                while (!slotPlaced && retryCount < maxRetries && jourIdx < jours.length) {
+                    try {
+                        Salle salle = sallesDisponibles.get(salleIdx % sallesDisponibles.size());
+                        LocalTime debut = heuresDebut[creneauIdx];
+                        LocalTime fin = debut.plusMinutes(90);
 
-                    salleIdx++;
-                    creneauIdx++;
-                    if (creneauIdx >= heuresDebut.length) {
-                        creneauIdx = 0;
-                        jourIdx++;
+                        EmploiDuTemps creneau = creerCreneau(
+                                jours[jourIdx],
+                                debut,
+                                fin,
+                                matiere.getId(),
+                                salle.getId(),
+                                filiereId,
+                                assignProfId,
+                                "Groupe A",
+                                semestre
+                        );
+                        planning.add(creneau);
+                        slotPlaced = true;
+                        placed++;
+
+                        salleIdx++;
+                        creneauIdx++;
+                        if (creneauIdx >= heuresDebut.length) {
+                            creneauIdx = 0;
+                            jourIdx++;
+                        }
+                    } catch (RuntimeException e) {
+                        // Conflit détecté, essayer la salle suivante ou le créneau suivant
+                        retryCount++;
+                        salleIdx++;
+
+                        // If we've tried all rooms for this slot, move to next time slot
+                        if (retryCount >= maxRetries) {
+                            creneauIdx++;
+                            if (creneauIdx >= heuresDebut.length) {
+                                creneauIdx = 0;
+                                jourIdx++;
+                            }
+                        }
                     }
-                } catch (RuntimeException e) {
-                    // Conflit détecté, essayer le créneau suivant
-                    salleIdx++;
-                    creneauIdx++;
-                    if (creneauIdx >= heuresDebut.length) {
-                        creneauIdx = 0;
-                        jourIdx++;
-                    }
-                    i--; // Réessayer cette matière
                 }
             }
         }

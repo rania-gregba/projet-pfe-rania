@@ -28,6 +28,7 @@ export class GestionMatieresComponent implements OnInit {
   volumeHoraire: number | null = null;
   type = 'CM';
   filiereId: number | null = null;
+  selectedFiliereIds: number[] = [];
 
   errorMessage = '';
   successMessage = '';
@@ -170,6 +171,11 @@ export class GestionMatieresComponent implements OnInit {
     this.volumeHoraire = m.volumeHoraire;
     this.type = m.type || 'CM';
     this.filiereId = m.filiere?.id || null;
+    // Populate multi-select from filieres array
+    this.selectedFiliereIds = (m.filieres || []).map((f: any) => f.id);
+    if (this.selectedFiliereIds.length === 0 && m.filiere?.id) {
+      this.selectedFiliereIds = [m.filiere.id];
+    }
     this.editId = m.id;
     this.showForm = true;
     this.editMode = true;
@@ -181,7 +187,9 @@ export class GestionMatieresComponent implements OnInit {
 
     const data: any = {
       nom: this.nom, code: this.code, coefficient: this.coefficient,
-      volumeHoraire: this.volumeHoraire, type: this.type, filiereId: this.filiereId
+      volumeHoraire: this.volumeHoraire, type: this.type,
+      filiereIds: this.selectedFiliereIds.length > 0 ? this.selectedFiliereIds : (this.filiereId ? [this.filiereId] : []),
+      filiereId: this.selectedFiliereIds.length > 0 ? this.selectedFiliereIds[0] : this.filiereId
     };
 
     if (this.editMode && this.editId) {
@@ -218,7 +226,28 @@ export class GestionMatieresComponent implements OnInit {
   resetForm() {
     this.nom = ''; this.code = ''; this.coefficient = null;
     this.volumeHoraire = null; this.type = 'CM'; this.filiereId = null;
+    this.selectedFiliereIds = [];
     this.editId = null; this.errorMessage = ''; this.successMessage = '';
+  }
+
+  toggleFiliere(filiereId: number) {
+    const idx = this.selectedFiliereIds.indexOf(filiereId);
+    if (idx === -1) {
+      this.selectedFiliereIds.push(filiereId);
+    } else {
+      this.selectedFiliereIds.splice(idx, 1);
+    }
+  }
+
+  isFiliereSelected(filiereId: number): boolean {
+    return this.selectedFiliereIds.includes(filiereId);
+  }
+
+  getFilieresNames(m: any): string {
+    if (m.filieres && m.filieres.length > 0) {
+      return m.filieres.map((f: any) => f.nom).join(', ');
+    }
+    return m.filiere?.nom || '-';
   }
 
   cancel() { this.showForm = false; this.resetForm(); }

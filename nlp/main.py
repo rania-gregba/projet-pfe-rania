@@ -1,13 +1,26 @@
-from fastapi import FastAPI, UploadFile, File
+from fastapi import FastAPI, UploadFile, File, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, Literal
 from dotenv import load_dotenv
 from contextlib import asynccontextmanager
 from nlp_service import analyze_message
-from rag_service import answer_with_rag, index_document, create_vector_store, chat_with_groq, load_vector_store
+from rag_service import (answer_with_rag, index_document, create_vector_store,
+                         chat_with_groq, load_vector_store,
+                         DOCUMENTS_DIR, DOCUMENTS_DIR_STUDENT, DOCUMENTS_DIR_PROF,
+                         CHROMA_DIR, CHROMA_DIR_PROF)
 import shutil
 import os
+from datetime import datetime
+
+def _get_kb_dir(audience: str) -> str:
+    """Retourne le dossier knowledge_base selon l'audience."""
+    if audience == "professor":
+        return DOCUMENTS_DIR_PROF
+    elif audience == "student_only":
+        return DOCUMENTS_DIR_STUDENT
+    else:  # student (défaut) = dossier racine
+        return DOCUMENTS_DIR
 
 # Charger les variables d'environnement
 load_dotenv()
@@ -15,38 +28,51 @@ load_dotenv()
 # ============================================
 # AUTO-INDEX AU DÉMARRAGE
 # ============================================
+def _safe_print(msg):
+    """Print robuste pour Windows (encodage cp1252 compatible)."""
+    try:
+        print(msg)
+    except UnicodeEncodeError:
+        try:
+            print(msg.encode('ascii', errors='replace').decode('ascii'))
+        except Exception:
+            pass
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Indexe automatiquement la base de connaissances au démarrage"""
-    print("🚀 FASTO NLP Service démarrage...")
-    print("📚 Vérification de la base de connaissances...")
+    _safe_print("[START] FASTO NLP Service demarrage...")
+    _safe_print("[INFO] Verification de la base de connaissances...")
 
     vector_store = load_vector_store()
     if vector_store is None:
-        print("🔄 Première exécution — Indexation de la base de connaissances...")
-        result = create_vector_store()
-        if result:
-            print("✅ Base de connaissances indexée avec succès !")
-        else:
-            print("⚠️ Aucun document trouvé dans knowledge_base/")
+        _safe_print("[INFO] Premiere execution - Indexation de la base de connaissances...")
+        try:
+            result = create_vector_store()
+            if result:
+                _safe_print("[OK] Base de connaissances indexee avec succes !")
+            else:
+                _safe_print("[WARN] Aucun document trouve dans knowledge_base/")
+        except Exception as e:
+            _safe_print(f"[ERR] Erreur indexation au demarrage: {e}")
     else:
-        print("✅ Base vectorielle déjà existante, chargée.")
+        _safe_print("[OK] Base vectorielle deja existante, chargee.")
 
     # Compter les fichiers knowledge_base
     kb_path = "knowledge_base/"
     if os.path.exists(kb_path):
         files = [f for f in os.listdir(kb_path) if f.endswith(('.txt', '.pdf', '.docx'))]
-        print(f"📂 {len(files)} fichiers dans la base de connaissances : {', '.join(files)}")
+        _safe_print(f"[INFO] {len(files)} fichiers dans la base de connaissances")
 
     groq_key = os.getenv("GROQ_API_KEY")
     if groq_key:
-        print(f"🔑 Clé Groq API configurée ({groq_key[:10]}...)")
+        _safe_print(f"[OK] Cle Groq API configuree ({groq_key[:10]}...)")
     else:
-        print("❌ ATTENTION : GROQ_API_KEY non configurée !")
+        _safe_print("[WARN] GROQ_API_KEY non configuree !")
 
-    print("✅ FASTO est prêt ! 🤖")
+    _safe_print("[READY] FASTO est pret !")
     yield
-    print("👋 FASTO arrêté.")
+    _safe_print("[STOP] FASTO arrete.")
 
 app = FastAPI(
     title="FASTO — Faculty Assistant & Smart Technology Oracle",
@@ -69,11 +95,16 @@ class MessageRequest(BaseModel):
 class RagRequest(BaseModel):
     question: str
     language: str = "fr"
+    user_role: str = "ETUDIANT"
 
 class GroqChatRequest(BaseModel):
     message: str
     language: str = "fr"
     student_context: Optional[dict] = None
+    user_role: str = "ETUDIANT"
+
+class UpdateContentRequest(BaseModel):
+    content: str
 
 # ============================================
 # ROUTE PRINCIPALE NLP
@@ -88,7 +119,7 @@ async def analyze(request: MessageRequest):
 # ============================================
 @app.post("/rag/ask")
 async def ask_rag(request: RagRequest):
-    result = answer_with_rag(request.question, request.language)
+    result = answer_with_rag(request.question, request.language, request.user_role)
     return result
 
 # ============================================
@@ -112,63 +143,70 @@ async def groq_chat(request: GroqChatRequest):
             context_parts.append(f"Niveau: {ctx['academicLevel']}")
         if ctx.get('studentId'):
             context_parts.append(f"N° étudiant: {ctx['studentId']}")
+        if ctx.get('role'):
+            context_parts.append(f"Rôle: {ctx['role']}")
 
         if context_parts:
-            context_info = "\n[Contexte étudiant: " + ", ".join(context_parts) + "]\n\n"
+            context_info = "\n[Contexte utilisateur: " + ", ".join(context_parts) + "]\n\n"
             enriched_message = context_info + "Question: " + request.message
 
-    result = chat_with_groq(enriched_message, request.language)
+    result = chat_with_groq(enriched_message, request.language, request.user_role)
     return result
 
 # ============================================
-# ROUTE UPLOAD DOCUMENT
+# ROUTE UPLOAD DOCUMENT (avec audience)
 # ============================================
 @app.post("/rag/upload")
-async def upload_document(file: UploadFile = File(...)):
-    upload_dir = "knowledge_base/"
+async def upload_document(
+    file: UploadFile = File(...),
+    audience: str = Query(default="student", description="student | professor")
+):
+    upload_dir = _get_kb_dir(audience)
     os.makedirs(upload_dir, exist_ok=True)
-
     filepath = os.path.join(upload_dir, file.filename)
 
     with open(filepath, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
 
-    success = index_document(filepath)
-
-    if success:
-        return {
-            "message": f"✅ Document '{file.filename}' indexé avec succès dans FASTO",
-            "status": "success"
-        }
-    else:
-        return {
-            "message": "❌ Erreur lors de l'indexation du document",
-            "status": "error"
-        }
+    # Indexer uniquement dans le vector store de l'audience
+    try:
+        aud_vs = "professor" if audience == "professor" else "student"
+        import shutil as sh
+        chroma_dir = CHROMA_DIR_PROF if aud_vs == "professor" else CHROMA_DIR
+        if os.path.exists(chroma_dir):
+            sh.rmtree(chroma_dir)
+        create_vector_store(aud_vs)
+        return {"message": f"Document '{file.filename}' indexe avec succes ({audience})", "status": "success"}
+    except Exception as e:
+        return {"message": f"Fichier sauvegarde mais indexation echouee: {e}", "status": "partial"}
 
 # ============================================
 # ROUTE RÉINDEXER TOUS LES DOCUMENTS
 # ============================================
 @app.post("/rag/index")
-async def index_all():
+async def index_all(audience: str = Query(default="all", description="student | professor | all")):
     """Force la réindexation complète de la base de connaissances"""
-    # Supprimer l'ancienne base vectorielle
     import shutil as sh
-    chroma_dir = "chroma_db/"
-    if os.path.exists(chroma_dir):
-        sh.rmtree(chroma_dir)
-        print("🗑️ Ancienne base vectorielle supprimée")
+    results = []
 
-    vector_store = create_vector_store()
-    if vector_store:
-        return {
-            "message": "✅ Base de connaissances FASTO recréée avec succès !",
-            "status": "success"
-        }
-    return {
-        "message": "⚠️ Aucun document trouvé dans knowledge_base/",
-        "status": "empty"
-    }
+    audiences_to_rebuild = []
+    if audience in ("student", "all"):
+        audiences_to_rebuild.append("student")
+    if audience in ("professor", "all"):
+        audiences_to_rebuild.append("professor")
+
+    for aud in audiences_to_rebuild:
+        chroma_dir = CHROMA_DIR_PROF if aud == "professor" else CHROMA_DIR
+        if os.path.exists(chroma_dir):
+            sh.rmtree(chroma_dir)
+            _safe_print(f"[INFO] Chroma {aud} supprime")
+        try:
+            vs = create_vector_store(aud)
+            results.append(f"{aud}: {'OK' if vs else 'vide'}")
+        except Exception as e:
+            results.append(f"{aud}: ERREUR {e}")
+
+    return {"message": "Reindexation terminee — " + " | ".join(results), "status": "success"}
 
 # ============================================
 # ROUTE STATUS RAG
@@ -178,25 +216,122 @@ async def rag_status():
     """Vérifie l'état complet du service FASTO"""
     from rag_service import GROQ_API_KEY
 
-    has_vector_store = load_vector_store() is not None
-    has_groq_key = GROQ_API_KEY is not None and len(GROQ_API_KEY) > 0
+    has_vs_student = load_vector_store("student") is not None
+    has_vs_prof    = load_vector_store("professor") is not None
+    has_groq_key   = GROQ_API_KEY is not None and len(GROQ_API_KEY) > 0
 
-    # Compter les fichiers knowledge_base
-    kb_files = []
-    kb_path = "knowledge_base/"
-    if os.path.exists(kb_path):
-        kb_files = [f for f in os.listdir(kb_path) if f.endswith(('.txt', '.pdf', '.docx'))]
+    def count_files(path):
+        if os.path.exists(path):
+            return len([f for f in os.listdir(path)
+                        if os.path.isfile(os.path.join(path, f))
+                        and f.endswith(('.txt', '.pdf', '.docx'))])
+        return 0
+
+    student_files = count_files(DOCUMENTS_DIR) + count_files(DOCUMENTS_DIR_STUDENT)
+    prof_files    = count_files(DOCUMENTS_DIR_PROF)
 
     return {
         "assistant_name": "FASTO",
-        "version": "2.0",
-        "vector_store_ready": has_vector_store,
+        "version": "2.1",
+        "vector_store_ready": has_vs_student,
+        "vector_store_prof_ready": has_vs_prof,
         "groq_configured": has_groq_key,
-        "knowledge_base_files": len(kb_files),
-        "files": kb_files,
-        "status": "ready" if (has_groq_key and has_vector_store) else
+        "knowledge_base_files": student_files,
+        "professor_files": prof_files,
+        "status": "ready" if (has_groq_key and has_vs_student) else
                   "partial" if has_groq_key else "missing_api_key"
     }
+
+# ============================================
+# ROUTE LISTE DES DOCUMENTS (avec audience)
+# ============================================
+@app.get("/rag/documents")
+async def list_documents(audience: str = Query(default="student")):
+    kb_path = _get_kb_dir(audience)
+    os.makedirs(kb_path, exist_ok=True)
+    docs = []
+    for f in sorted(os.listdir(kb_path)):
+        filepath = os.path.join(kb_path, f)
+        if not os.path.isfile(filepath):
+            continue
+        if f.endswith(('.txt', '.pdf', '.docx')):
+            stat = os.stat(filepath)
+            docs.append({
+                "name": f,
+                "size": stat.st_size,
+                "modified": datetime.fromtimestamp(stat.st_mtime).strftime("%d/%m/%Y %H:%M"),
+                "type": f.rsplit('.', 1)[-1].upper(),
+                "editable": f.endswith('.txt'),
+                "audience": audience
+            })
+    return {"documents": docs, "count": len(docs)}
+
+# ============================================
+# ROUTE SUPPRIMER UN DOCUMENT (avec audience)
+# ============================================
+@app.delete("/rag/documents/{filename}")
+async def delete_document(filename: str, audience: str = Query(default="student")):
+    kb_path = _get_kb_dir(audience)
+    filepath = os.path.join(kb_path, filename)
+    if not os.path.exists(filepath):
+        raise HTTPException(status_code=404, detail="Fichier non trouve")
+    os.remove(filepath)
+    try:
+        import shutil as sh
+        aud_vs = "professor" if audience == "professor" else "student"
+        chroma_dir = CHROMA_DIR_PROF if aud_vs == "professor" else CHROMA_DIR
+        if os.path.exists(chroma_dir):
+            sh.rmtree(chroma_dir)
+        create_vector_store(aud_vs)
+    except Exception:
+        pass
+    return {"message": f"Document '{filename}' supprime et base reindexee", "status": "success"}
+
+# ============================================
+# ROUTE LIRE CONTENU D'UN DOCUMENT TXT (avec audience)
+# ============================================
+@app.get("/rag/documents/{filename}/content")
+async def get_document_content(filename: str, audience: str = Query(default="student")):
+    if not filename.endswith('.txt'):
+        raise HTTPException(status_code=400, detail="Seuls les fichiers .txt peuvent etre lus")
+    kb_path = _get_kb_dir(audience)
+    filepath = os.path.join(kb_path, filename)
+    if not os.path.exists(filepath):
+        raise HTTPException(status_code=404, detail="Fichier non trouve")
+    with open(filepath, 'r', encoding='utf-8') as f:
+        content = f.read()
+    return {"filename": filename, "content": content, "audience": audience}
+
+# ============================================
+# ROUTE MODIFIER CONTENU D'UN DOCUMENT TXT
+# ============================================
+@app.put("/rag/documents/{filename}/content")
+async def update_document_content(filename: str, body: UpdateContentRequest,
+                                  audience: str = Query(default="student")):
+    if not filename.endswith('.txt'):
+        raise HTTPException(status_code=400, detail="Seuls les fichiers .txt peuvent etre modifies")
+    kb_path = _get_kb_dir(audience)
+    filepath = os.path.join(kb_path, filename)
+
+    # 1. Sauvegarder le fichier (priorité absolue)
+    try:
+        with open(filepath, 'w', encoding='utf-8') as f:
+            f.write(body.content)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Erreur ecriture fichier: {str(e)}")
+
+    # 2. Reindexer (non bloquant si echec)
+    try:
+        import shutil as sh
+        aud_vs = "professor" if audience == "professor" else "student"
+        chroma_dir = CHROMA_DIR_PROF if aud_vs == "professor" else CHROMA_DIR
+        if os.path.exists(chroma_dir):
+            sh.rmtree(chroma_dir)
+        create_vector_store(aud_vs)
+        return {"message": f"Contenu de '{filename}' mis a jour et base reindexee", "status": "success"}
+    except Exception as e:
+        # Le fichier est sauvegardé même si l'indexation échoue
+        return {"message": f"Fichier '{filename}' sauvegarde. Reindexation en attente (relancez le service).", "status": "partial", "error": str(e)}
 
 # ============================================
 # ROUTE DE SANTÉ

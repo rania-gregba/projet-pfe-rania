@@ -294,8 +294,12 @@ export class PlanningComponent implements OnInit {
 
   loadProfesseurPlanning() {
     this.isLoading = true;
-    const profile = this.authService.getStoredProfile();
-    const userId = profile?.id || 1; // Fallback to 1 if not exists
+    const userId = this.authService.getUserId() || this.authService.getStoredProfile()?.id;
+    if (!userId) {
+      this.isLoading = false;
+      console.error('ID professeur introuvable');
+      return;
+    }
     this.planningService.getPlanningByProfesseur(userId).subscribe({
       next: (data) => {
         this.creneaux = data;

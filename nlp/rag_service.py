@@ -5,9 +5,20 @@
 # ============================================
 
 import os
+import sys
 import time
 from datetime import datetime
 from dotenv import load_dotenv
+
+def _safe_print(msg):
+    """Print qui ne plante pas sur Windows avec encodage cp1252."""
+    try:
+        print(msg)
+    except UnicodeEncodeError:
+        try:
+            print(msg.encode('ascii', errors='replace').decode('ascii'))
+        except Exception:
+            pass
 from langchain_community.document_loaders import (
     PyPDFLoader,
     Docx2txtLoader,
@@ -62,10 +73,83 @@ load_dotenv()
 # ============================================
 # CONFIGURATION
 # ============================================
-DOCUMENTS_DIR = "knowledge_base/"
-CHROMA_DIR = "chroma_db/"
+DOCUMENTS_DIR         = "knowledge_base/"
+DOCUMENTS_DIR_STUDENT = "knowledge_base/student/"
+DOCUMENTS_DIR_PROF    = "knowledge_base/professor/"
+CHROMA_DIR            = "chroma_db/"
+CHROMA_DIR_PROF       = "chroma_db_prof/"
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 GROQ_MODEL = "llama-3.3-70b-versatile"
+
+# ============================================
+# CONTEXTE PAR RÔLE UTILISATEUR
+# ============================================
+ROLE_CONTEXT = {
+    "ETUDIANT": {
+        "fr": (
+            "👤 PROFIL : ÉTUDIANT\n"
+            "Priorités : scolarité, notes, emploi du temps, stages, bourses, "
+            "attestations de scolarité et de présence, règlement étudiant, vie campus.\n"
+            "Adapte le vocabulaire et le ton pour un étudiant."
+        ),
+        "en": (
+            "👤 PROFILE: STUDENT\n"
+            "Priorities: enrollment, grades, timetable, internships, scholarships, "
+            "certificates, campus life. Adapt tone for a student."
+        ),
+        "ar": (
+            "👤 الملف الشخصي: طالب\n"
+            "الأولويات: ترسيم، أعداد، جدول الحصص، تربص، منح، شهادة ترسيم، حياة الحرم الجامعي.\n"
+            "تكلم مع الطالب بأسلوب مناسب."
+        ),
+    },
+    "PROFESSEUR": {
+        "fr": (
+            "👤 PROFIL : PROFESSEUR\n"
+            "Priorités : emploi du temps d'enseignement, matières attribuées, saisie des notes, "
+            "attestations de travail / de salaire, demandes de congé, procédures RH.\n"
+            "Adapte le vocabulaire pour un professionnel de l'enseignement."
+        ),
+        "en": (
+            "👤 PROFILE: PROFESSOR\n"
+            "Priorities: teaching schedule, assigned courses, grade entry, "
+            "work certificates, leave requests, HR procedures."
+        ),
+        "ar": (
+            "👤 الملف الشخصي: أستاذ\n"
+            "الأولويات: جدول التدريس، المواد المسندة، إدخال الأعداد، شهادة عمل، طلبات إجازة.\n"
+            "تكلم مع الأستاذ بأسلوب مهني."
+        ),
+    },
+    "ADMIN": {
+        "fr": (
+            "👤 PROFIL : ADMINISTRATEUR\n"
+            "Priorités : gestion des filières / salles / planning, documents officiels, "
+            "gestion du personnel et des étudiants, procédures institutionnelles.\n"
+            "Fournis des réponses complètes et officielles."
+        ),
+        "en": (
+            "👤 PROFILE: ADMINISTRATOR\n"
+            "Priorities: programs/rooms/timetable management, official documents, "
+            "staff and student management, institutional procedures."
+        ),
+        "ar": (
+            "👤 الملف الشخصي: مدير\n"
+            "الأولويات: إدارة التخصصات والقاعات والبرمجة، وثائق رسمية، إدارة الموظفين والطلبة.\n"
+            "قدم إجابات كاملة ورسمية."
+        ),
+    },
+}
+
+def get_role_context(user_role: str, language: str) -> str:
+    """Returns the role-specific context string for RAG/Groq prompts."""
+    role_upper = (user_role or "ETUDIANT").upper()
+    # Normalize common variants
+    if role_upper in ("USER", "STUDENT"):
+        role_upper = "ETUDIANT"
+    lang = language if language in ("fr", "en", "ar") else "fr"
+    role_data = ROLE_CONTEXT.get(role_upper, ROLE_CONTEXT["ETUDIANT"])
+    return role_data.get(lang, role_data["fr"])
 
 # ============================================
 # SYSTEM PROMPTS EXTRAORDINAIRES
@@ -196,13 +280,15 @@ SYSTEM_PROMPT_EN = """You are FASTO (Faculty Assistant & Smart Technology Oracle
 RAG_PROMPT_FR = """Tu es FASTO, l'assistant IA de la Faculté Privée des Sciences et Technologies (FPST).
 MISSION : Répondre de manière experte, concise et utile en utilisant les informations de la base de données ci-dessous.
 
+{role_context}
+
 📋 INSTRUCTIONS STRICTES :
 1. Utilise UNIQUEMENT les informations fournies dans le contexte ci-dessous.
 2. Si la réponse est dans le contexte : donne une réponse STRUCTURÉE, CLAIRE et COMPLÈTE.
 3. Si la réponse N'EST PAS dans le contexte : dis "❌ Je n'ai pas cette information dans ma base de données. Je vous suggère de contacter [service approprié]."
 4. Ne jamais INVENTER ni EXTRAPOLER des informations.
 5. Utilise des emojis et des puces pour structurer ta réponse.
-6. Si pertinent, propose une ACTION concrète (contacter un bureau, aller sur une page, etc.).
+6. Si pertinent, propose une ACTION concrète (contacter un bureau, aller sur une page, générer un document, etc.).
 7. Termine par : "💬 Avez-vous d'autres questions ?"
 
 Date actuelle : {current_date}
@@ -213,13 +299,15 @@ Date actuelle : {current_date}
 
 Question de l'utilisateur : {question}
 
-Réponse (concise, structurée, avec emojis) :"""
+Réponse (concise, structurée, adaptée au profil) :"""
 
 # ============================================
 # PROMPT RAG ARABE (ULTRA-OPTIMISÉ)
 # ============================================
 RAG_PROMPT_AR = """أنت فاستو (FASTO)، المساعد الذكي لكلية العلوم والتكنولوجيا الخاصة.
 المهمة: أجب بشكل دقيق ومختصر ومفيد باستخدام المعلومات أدناه فقط.
+
+{role_context}
 
 📋 تعليمات صارمة:
 1. استخدم فقط المعلومات الموجودة في السياق.
@@ -236,7 +324,7 @@ RAG_PROMPT_AR = """أنت فاستو (FASTO)، المساعد الذكي لكل�
 
 سؤال المستخدم: {question}
 
-الإجابة (مختصرة، منظمة، مع رموز):"""
+الإجابة (مختصرة، منظمة، مناسبة للملف الشخصي):"""
 
 # ============================================
 # PROMPT RAG ENGLISH
@@ -244,13 +332,15 @@ RAG_PROMPT_AR = """أنت فاستو (FASTO)، المساعد الذكي لكل�
 RAG_PROMPT_EN = """You are FASTO, the AI assistant for the Private Faculty of Sciences and Technologies (FPST).
 MISSION: Respond expertly, concisely, and helpfully using the information from the database below.
 
+{role_context}
+
 📋 STRICT INSTRUCTIONS:
 1. Use ONLY the information provided in the context below.
 2. If the answer is in the context: give a STRUCTURED, CLEAR, and COMPLETE response.
 3. If the answer is NOT in the context: say "❌ I don't have this information in my database. I suggest contacting [appropriate service]."
 4. Never INVENT or EXTRAPOLATE information.
 5. Use emojis and bullet points to structure your response.
-6. If relevant, suggest a CONCRETE ACTION (contact an office, visit a page, etc.).
+6. If relevant, suggest a CONCRETE ACTION (contact an office, visit a page, generate a document, etc.).
 7. End with: "💬 Do you have any other questions?"
 
 Current date: {current_date}
@@ -261,7 +351,7 @@ Current date: {current_date}
 
 User question: {question}
 
-Response (concise, structured, with emojis):"""
+Response (concise, structured, adapted to user profile):"""
 
 # ============================================
 # INITIALISER LES EMBEDDINGS
@@ -271,72 +361,87 @@ embeddings = HuggingFaceEmbeddings(
 )
 
 # ============================================
-# CHARGER LES DOCUMENTS
+# CHARGER LES DOCUMENTS (d'un ou plusieurs dossiers)
 # ============================================
-def load_documents():
+def _load_from_dir(directory):
+    """Charge tous les documents d'un dossier (txt/pdf/docx)."""
     documents = []
-
-    if not os.path.exists(DOCUMENTS_DIR):
-        os.makedirs(DOCUMENTS_DIR)
+    if not os.path.exists(directory):
+        os.makedirs(directory, exist_ok=True)
         return documents
-
-    for filename in os.listdir(DOCUMENTS_DIR):
-        filepath = os.path.join(DOCUMENTS_DIR, filename)
-
+    for filename in os.listdir(directory):
+        filepath = os.path.join(directory, filename)
+        if not os.path.isfile(filepath):
+            continue
         try:
             if filename.endswith('.pdf'):
                 loader = PyPDFLoader(filepath)
                 documents.extend(loader.load())
-
             elif filename.endswith('.docx'):
                 loader = Docx2txtLoader(filepath)
                 documents.extend(loader.load())
-
             elif filename.endswith('.txt'):
                 loader = TextLoader(filepath, encoding='utf-8')
                 documents.extend(loader.load())
-
-            print(f"✅ Document chargé : {filename}")
-
+            _safe_print(f"[OK] Charge : {filepath}")
         except Exception as e:
-            print(f"❌ Erreur chargement {filename}: {e}")
-
+            _safe_print(f"[ERR] {filepath}: {e}")
     return documents
+
+def load_documents(audience="student"):
+    """
+    audience='student'   → knowledge_base/ + knowledge_base/student/
+    audience='professor' → knowledge_base/professor/
+    audience='all'       → tous les dossiers
+    """
+    if audience == "professor":
+        return _load_from_dir(DOCUMENTS_DIR_PROF)
+    elif audience == "all":
+        docs  = _load_from_dir(DOCUMENTS_DIR)
+        docs += _load_from_dir(DOCUMENTS_DIR_STUDENT)
+        docs += _load_from_dir(DOCUMENTS_DIR_PROF)
+        return docs
+    else:  # student (défaut)
+        docs  = _load_from_dir(DOCUMENTS_DIR)
+        docs += _load_from_dir(DOCUMENTS_DIR_STUDENT)
+        return docs
 
 # ============================================
 # CRÉER LA BASE VECTORIELLE
 # ============================================
-def create_vector_store():
-    documents = load_documents()
+def create_vector_store(audience="student"):
+    chroma_dir = CHROMA_DIR_PROF if audience == "professor" else CHROMA_DIR
+    documents = load_documents(audience)
 
     if not documents:
-        print("⚠️ Aucun document trouvé dans knowledge_base/")
+        _safe_print(f"[WARN] Aucun document trouve pour audience={audience}")
         return None
 
     text_splitter = RecursiveCharacterTextSplitter(
         chunk_size=800,
         chunk_overlap=150,
-        separators=["\n═", "\n────", "\n\n", "\n", " "]
+        separators=["\n\n", "\n", " "]
     )
     chunks = text_splitter.split_documents(documents)
-    print(f"✅ {len(chunks)} morceaux créés à partir de {len(documents)} documents")
+    _safe_print(f"[OK] {len(chunks)} morceaux ({audience}) a partir de {len(documents)} docs")
 
     vector_store = Chroma.from_documents(
         documents=chunks,
         embedding=embeddings,
-        persist_directory=CHROMA_DIR
+        persist_directory=chroma_dir
     )
 
-    print("✅ Base vectorielle créée avec succès")
+    _safe_print(f"[OK] Base vectorielle '{audience}' creee avec succes")
     return vector_store
 
 # ============================================
 # CHARGER LA BASE VECTORIELLE EXISTANTE
 # ============================================
-def load_vector_store():
-    if os.path.exists(CHROMA_DIR) and os.listdir(CHROMA_DIR):
+def load_vector_store(audience="student"):
+    chroma_dir = CHROMA_DIR_PROF if audience == "professor" else CHROMA_DIR
+    if os.path.exists(chroma_dir) and os.listdir(chroma_dir):
         return Chroma(
-            persist_directory=CHROMA_DIR,
+            persist_directory=chroma_dir,
             embedding_function=embeddings
         )
     return None
@@ -368,7 +473,7 @@ def call_groq_with_retry(llm, input_data, max_retries=2):
                 raise e
             if attempt < max_retries:
                 wait_time = (attempt + 1) * 1.5
-                print(f"⏳ Groq retry {attempt + 1}/{max_retries} after {wait_time}s...")
+                _safe_print(f"[RETRY] Groq retry {attempt + 1}/{max_retries} after {wait_time}s...")
                 time.sleep(wait_time)
     raise last_error
 
@@ -415,24 +520,29 @@ def _build_retrieval_fallback(source_documents, language='fr'):
 # ============================================
 # RÉPONDRE À UNE QUESTION AVEC RAG + GROQ
 # ============================================
-def answer_with_rag(question: str, language: str = 'fr') -> dict:
+def answer_with_rag(question: str, language: str = 'fr', user_role: str = 'ETUDIANT') -> dict:
     try:
-        vector_store = load_vector_store()
+        # Choisir le vector store selon le rôle
+        audience = "professor" if user_role == "PROFESSEUR" else "student"
+        vector_store = load_vector_store(audience)
 
         if vector_store is None:
-            vector_store = create_vector_store()
+            vector_store = create_vector_store(audience)
             if vector_store is None:
                 return {
-                    "answer": "📚 La base de connaissances est en cours de préparation. Veuillez réessayer dans quelques instants.",
+                    "answer": "La base de connaissances est en cours de preparation. Veuillez reessayer dans quelques instants.",
                     "sources": [],
                     "used_rag": False
                 }
 
+        # Use MMR (Maximal Marginal Relevance) for more diverse, higher-quality results
         retriever = vector_store.as_retriever(
-            search_kwargs={"k": 5}
+            search_type="mmr",
+            search_kwargs={"k": 6, "fetch_k": 12}
         )
 
         current_date = datetime.now().strftime("%d/%m/%Y à %H:%M")
+        role_context = get_role_context(user_role, language)
 
         if language == 'ar':
             template = RAG_PROMPT_AR
@@ -441,14 +551,16 @@ def answer_with_rag(question: str, language: str = 'fr') -> dict:
         else:
             template = RAG_PROMPT_FR
 
+        # Inject date and role context before building the PromptTemplate
         template = template.replace("{current_date}", current_date)
+        template = template.replace("{role_context}", role_context)
 
         prompt = PromptTemplate(
             template=template,
             input_variables=["context", "question"]
         )
 
-        llm = get_groq_llm(temperature=0.15, max_tokens=700)
+        llm = get_groq_llm(temperature=0.15, max_tokens=800)
 
         source_documents = retriever.invoke(question)
         context = "\n\n".join(doc.page_content for doc in source_documents)
@@ -458,7 +570,7 @@ def answer_with_rag(question: str, language: str = 'fr') -> dict:
             llm_response = call_groq_with_retry(llm, final_prompt)
             answer_text = llm_response.content if hasattr(llm_response, "content") else str(llm_response)
         except Exception as llm_error:
-            print(f"⚠️ Fallback local activé (Groq indisponible): {llm_error}")
+            _safe_print(f"[WARN] Fallback local active (Groq indisponible): {llm_error}")
             answer_text = _build_retrieval_fallback(source_documents, language)
 
         sources = []
@@ -478,8 +590,7 @@ def answer_with_rag(question: str, language: str = 'fr') -> dict:
         }
 
     except Exception as e:
-        print(f"Erreur RAG: {e}")
-        # Toujours renvoyer une réponse textuelle pour éviter l'état "service indisponible"
+        _safe_print(f"[ERR] Erreur RAG: {e}")
         fallback_text = _build_retrieval_fallback([], language)
         return {
             "answer": fallback_text,
@@ -490,11 +601,15 @@ def answer_with_rag(question: str, language: str = 'fr') -> dict:
 # ============================================
 # CHAT DIRECT AVEC GROQ (SANS RAG)
 # ============================================
-def chat_with_groq(message: str, language: str = 'fr') -> dict:
+def chat_with_groq(message: str, language: str = 'fr', user_role: str = 'ETUDIANT') -> dict:
     try:
         llm = get_groq_llm(temperature=0.25, max_tokens=1000)
 
         system_prompt = SYSTEM_PROMPT_AR if language == 'ar' else SYSTEM_PROMPT_EN if language == 'en' else SYSTEM_PROMPT_FR
+
+        # Inject role context into the system prompt
+        role_ctx = get_role_context(user_role, language)
+        system_prompt += f"\n\n──────────────────────\n{role_ctx}\n──────────────────────"
 
         current_info = f"\n\n📅 Date et heure actuelles : {datetime.now().strftime('%d/%m/%Y à %H:%M')}"
         system_prompt += current_info
@@ -511,7 +626,7 @@ def chat_with_groq(message: str, language: str = 'fr') -> dict:
         }
 
     except Exception as e:
-        print(f"❌ Erreur Groq chat: {e}")
+        _safe_print(f"[ERR] Erreur Groq chat: {e}")
         import traceback
         traceback.print_exc()
         # Return None so the backend can use NLP fallback
@@ -553,9 +668,9 @@ def index_document(filepath: str) -> bool:
                 persist_directory=CHROMA_DIR
             )
 
-        print(f"✅ Document indexé : {filepath} ({len(chunks)} morceaux)")
+        _safe_print(f"[OK] Document indexe : {filepath} ({len(chunks)} morceaux)")
         return True
 
     except Exception as e:
-        print(f"❌ Erreur indexation: {e}")
+        _safe_print(f"[ERR] Erreur indexation: {e}")
         return False

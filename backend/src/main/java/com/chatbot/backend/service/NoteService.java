@@ -56,6 +56,27 @@ public class NoteService {
         return noteRepository.findAll();
     }
     
+    public Note updateNote(Long id, NoteRequest request) {
+        Note note = noteRepository.findById(id)
+            .orElseThrow(() -> new RuntimeException("Note introuvable"));
+
+        if (request.getEtudiantId() != null) {
+            User etudiant = userRepository.findById(request.getEtudiantId())
+                .orElseThrow(() -> new RuntimeException("Étudiant introuvable"));
+            note.setEtudiant(etudiant);
+        }
+        if (request.getMatiereId() != null) {
+            Matiere matiere = matiereRepository.findById(request.getMatiereId())
+                .orElseThrow(() -> new RuntimeException("Matière introuvable"));
+            note.setMatiere(matiere);
+        }
+        if (request.getTypeEvaluation() != null) note.setTypeEvaluation(request.getTypeEvaluation());
+        if (request.getValeur() != null)         note.setValeur(request.getValeur());
+        note.setCommentaire(request.getCommentaire());
+
+        return noteRepository.save(note);
+    }
+
     public void supprimerNote(Long id) {
         noteRepository.deleteById(id);
     }

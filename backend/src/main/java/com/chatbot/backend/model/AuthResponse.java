@@ -14,6 +14,8 @@ public class AuthResponse {
     private String username;
     //permet de gérer les permissions soit user soit admin
     private String role;
+    // ID de l’utilisateur connecté (nécessaire pour les profs et étudiants)
+    private Long userId;
 }
 //Ce fichier sert à envoyer la réponse après login ou register.
 //Quand utilisateur se connecte ✅

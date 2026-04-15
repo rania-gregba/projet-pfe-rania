@@ -1,26 +1,61 @@
-# Angular
+######################################
+# 🔹 Angular / Frontend
+######################################
 node_modules/
 dist/
+.angular/
+.angular/cache/
+*.tsbuildinfo
 
-# Python
+######################################
+# 🔹 Python / NLP
+######################################
 venv/
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+.env
 
-# NLP
+# NLP specific
 nlp/venv/
 nlp/chroma_db/
 
-# Java (Spring Boot)
+######################################
+# 🔹 Java / Spring Boot
+######################################
 target/
+*.log
+*.class
 
-# Env
-.env
-
-# IDE
+######################################
+# 🔹 IDE / Editors
+######################################
 .vscode/
 .idea/
+*.iml
 
-# OS
+######################################
+# 🔹 OS Files
+######################################
 .DS_Store
 Thumbs.db
+
+######################################
+# 🔹 Logs & temp
+######################################
+logs/
+*.log
+tmp/
+temp/
+
+######################################
+# 🔹 Build & cache
+######################################
+.cache/
+coverage/
+
+######################################
+# 🔹 Docker (si tu l'utilises plus tard)
+######################################
+docker-compose.override.yml

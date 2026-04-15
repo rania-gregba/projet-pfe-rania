@@ -99,15 +99,15 @@ public class AuthService {
         // Infos supp
         user.setAdditionalInfo(request.getAdditionalInfo());
 
-        userRepository.save(user);
+        User savedUser = userRepository.save(user);
 
         // Marquer l'identifiant comme utilisé
         identity.setUsed(true);
         universityIdentityRepository.save(identity);
 
         // Générer token
-        String token = jwtService.generateToken(user.getUsername());
-        return new AuthResponse(token, user.getUsername(), user.getRole().name());
+        String token = jwtService.generateToken(savedUser.getUsername());
+        return new AuthResponse(token, savedUser.getUsername(), savedUser.getRole().name(), savedUser.getId());
     }
 
     // ============================================
@@ -122,6 +122,6 @@ public class AuthService {
         }
 
         String token = jwtService.generateToken(user.getUsername());
-        return new AuthResponse(token, user.getUsername(), user.getRole().name());
+        return new AuthResponse(token, user.getUsername(), user.getRole().name(), user.getId());
     }
 }

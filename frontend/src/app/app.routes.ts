@@ -7,6 +7,7 @@ import { PlanningComponent } from './pages/planning/planning.component';
 import { GestionFilieresComponent } from './pages/gestion-filieres/gestion-filieres.component';
 import { GestionSallesComponent } from './pages/gestion-salles/gestion-salles.component';
 import { GestionMatieresComponent } from './pages/gestion-matieres/gestion-matieres.component';
+import { KnowledgeBaseComponent } from './pages/knowledge-base/knowledge-base.component';
 
 import { EtudiantComponent } from './pages/etudiant/etudiant.component';
 import { ProfesseurComponent } from './pages/professeur/professeur.component';
@@ -17,11 +18,12 @@ export const routes: Routes = [
   { path: 'register', component: RegisterComponent },
   { path: 'etudiant', component: EtudiantComponent },
   { path: 'professeur', component: ProfesseurComponent },
-  { path: 'chat', redirectTo: '/etudiant' },
+  { path: 'chat', component: ChatComponent },
   { path: 'admin', component: AdminComponent },
   { path: 'planning', component: PlanningComponent },
   { path: 'gestion/filieres', component: GestionFilieresComponent },
   { path: 'gestion/salles', component: GestionSallesComponent },
   { path: 'gestion/matieres', component: GestionMatieresComponent },
+  { path: 'gestion/knowledge-base', component: KnowledgeBaseComponent },
   { path: '**', redirectTo: '/login' }
 ];

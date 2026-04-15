@@ -8,7 +8,7 @@ import { environment } from '../../environments/environment';
 })
 export class PlanningService {
 
-  private apiUrl = `${environment.apiBaseUrl}/api/admin/planning`;
+  private apiUrl = `${environment.apiBaseUrl}/api/planning`;
 
   constructor(private http: HttpClient) {}
 

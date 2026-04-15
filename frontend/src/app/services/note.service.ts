@@ -24,6 +24,10 @@ export class NoteService {
     return this.http.post(this.apiUrl, noteData);
   }
 
+  updateNote(id: number, data: any): Observable<any> {
+    return this.http.put(`${this.apiUrl}/${id}`, data);
+  }
+
   supprimerNote(id: number): Observable<any> {
     return this.http.delete(`${this.apiUrl}/${id}`);
   }

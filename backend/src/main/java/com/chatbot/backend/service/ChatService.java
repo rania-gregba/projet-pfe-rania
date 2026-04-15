@@ -55,6 +55,9 @@ public class ChatService {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
 
+        // Derive user role string for RAG/Groq context
+        String userRole = user.getRole() != null ? user.getRole().name() : "USER";
+
         // Step 1: Analyze with NLP (local fallback built-in)
         Map<String, Object> nlpResult = nlpService.analyzeMessage(userMessage, language);
 
@@ -69,11 +72,11 @@ public class ChatService {
 
         } else if ("inconnu".equals(intention)) {
             // Unknown question → try AI services, with smart fallback chain
-            botResponse = tryAIServices(userMessage, detectedLanguage, studentContext, nlpResult);
+            botResponse = tryAIServices(userMessage, detectedLanguage, studentContext, nlpResult, userRole);
 
         } else {
             // Other intentions → try RAG first, then Groq, then NLP
-            botResponse = tryRAGThenGroq(userMessage, detectedLanguage, studentContext, nlpResult);
+            botResponse = tryRAGThenGroq(userMessage, detectedLanguage, studentContext, nlpResult, userRole);
         }
 
         // Step 3: Final safety check — NEVER show error messages to user
@@ -93,57 +96,53 @@ public class ChatService {
     /**
      * Try Groq first, then RAG, then NLP fallback
      */
-    private String tryAIServices(String userMessage, String language, Map<String, Object> studentContext, Map<String, Object> nlpResult) {
-        // Try 1: Groq direct chat
-        String groqAnswer = tryGroq(userMessage, language, studentContext);
-        if (isValidAnswer(groqAnswer)) {
-            return groqAnswer;
-        }
+    private String tryAIServices(String userMessage, String language,
+                                  Map<String, Object> studentContext,
+                                  Map<String, Object> nlpResult,
+                                  String userRole) {
+        // Try 1: Groq direct chat (with role context)
+        String groqAnswer = tryGroq(userMessage, language, studentContext, userRole);
+        if (isValidAnswer(groqAnswer)) return groqAnswer;
 
-        // Try 2: RAG (knowledge base)
-        String ragAnswer = tryRag(userMessage, language);
-        if (isValidAnswer(ragAnswer)) {
-            return ragAnswer;
-        }
+        // Try 2: RAG knowledge base (with role context)
+        String ragAnswer = tryRag(userMessage, language, userRole);
+        if (isValidAnswer(ragAnswer)) return ragAnswer;
 
-        // Try 3: NLP response (always available)
+        // Try 3: NLP fallback (always available)
         String nlpResponse = (String) nlpResult.get("response");
-        if (isValidAnswer(nlpResponse)) {
-            return nlpResponse;
-        }
+        if (isValidAnswer(nlpResponse)) return nlpResponse;
 
-        // Final fallback - should never reach here
         return getGenericFallbackResponse(language);
     }
 
     /**
      * Try RAG first, then Groq, then NLP fallback
      */
-    private String tryRAGThenGroq(String userMessage, String language, Map<String, Object> studentContext, Map<String, Object> nlpResult) {
-        // Try 1: RAG (knowledge base)
-        String ragAnswer = tryRag(userMessage, language);
-        if (isValidAnswer(ragAnswer)) {
-            return ragAnswer;
-        }
+    private String tryRAGThenGroq(String userMessage, String language,
+                                   Map<String, Object> studentContext,
+                                   Map<String, Object> nlpResult,
+                                   String userRole) {
+        // Try 1: RAG knowledge base (with role context)
+        String ragAnswer = tryRag(userMessage, language, userRole);
+        if (isValidAnswer(ragAnswer)) return ragAnswer;
 
-        // Try 2: Groq 
-        String groqAnswer = tryGroq(userMessage, language, studentContext);
-        if (isValidAnswer(groqAnswer)) {
-            return groqAnswer;
-        }
+        // Try 2: Groq (with role context)
+        String groqAnswer = tryGroq(userMessage, language, studentContext, userRole);
+        if (isValidAnswer(groqAnswer)) return groqAnswer;
 
-        // Try 3: NLP response
+        // Try 3: NLP fallback
         String nlpResponse = (String) nlpResult.get("response");
-        if (isValidAnswer(nlpResponse)) {
-            return nlpResponse;
-        }
+        if (isValidAnswer(nlpResponse)) return nlpResponse;
 
         return getGenericFallbackResponse(language);
     }
 
-    private String tryGroq(String message, String language, Map<String, Object> studentContext) {
+    private String tryGroq(String message, String language,
+                            Map<String, Object> studentContext,
+                            String userRole) {
         try {
-            Map<String, Object> groqResult = nlpService.chatWithGroq(message, language, studentContext);
+            Map<String, Object> groqResult = nlpService.chatWithGroq(
+                    message, language, studentContext, userRole);
             return (String) groqResult.get("answer");
         } catch (Exception e) {
             System.err.println("Groq call failed: " + e.getMessage());
@@ -151,9 +150,9 @@ public class ChatService {
         }
     }
 
-    private String tryRag(String message, String language) {
+    private String tryRag(String message, String language, String userRole) {
         try {
-            Map<String, Object> ragResult = nlpService.askRag(message, language);
+            Map<String, Object> ragResult = nlpService.askRag(message, language, userRole);
             String answer = (String) ragResult.get("answer");
             if (isValidAnswer(answer)) {
                 // Add source info if available

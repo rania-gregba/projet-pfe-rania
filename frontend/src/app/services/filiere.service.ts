@@ -10,7 +10,7 @@ import { environment } from '../../environments/environment';
 })
 export class FiliereService {
 
-  private apiUrl = `${environment.apiBaseUrl}/api/admin/filieres`;
+  private apiUrl = `${environment.apiBaseUrl}/api/filieres`;
 
   constructor(private http: HttpClient) {}
 

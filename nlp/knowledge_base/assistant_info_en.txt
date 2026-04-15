@@ -19,14 +19,14 @@ of the Private Faculty of Sciences and Technologies (FPST).
   • Enrollment certificate (PDF / Word)
   • Work certificate
   • Residence certificate
-  • Transcript
+  • Transcript 
   • Registration certificate
   • Recommendation letter
   → Type: "I want a certificate" or "certificate"
 
 📅 TIMETABLE & SCHEDULING
   • View timetable by program
-  • See today's classes
+  • See today's classes  
   • Check room availability
   • Exam schedule (midterms and finals)
   → Type: "timetable" or "my schedule"

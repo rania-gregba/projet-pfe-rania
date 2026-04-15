@@ -1,4 +1,4 @@
-﻿import { Component, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -7,6 +7,7 @@ import { AdminService } from '../../services/admin.service';
 import { LanguageService } from '../../services/language.service';
 import { NoteService } from '../../services/note.service';
 import { ChatComponent } from '../chat/chat.component';
+import { ThemeService } from '../../services/theme.service';
 
 @Component({
   selector: 'app-admin',
@@ -38,7 +39,7 @@ export class AdminComponent implements OnInit {
   isLoading = false;
 
   identityData = {
-    role: 'STUDENT',
+    role: 'USER',
     firstName: '',
     lastName: '',
     cin: ''
@@ -52,18 +53,34 @@ export class AdminComponent implements OnInit {
     private authService: AuthService,
     private router: Router,
     private languageService: LanguageService,
-    private noteService: NoteService
+    private noteService: NoteService,
+    private themeService: ThemeService
   ) {
     this.languageService.currentLang$.subscribe(lang => {
       this.currentLang = lang;
     });
   }
 
+  get isDark(): boolean { return this.themeService.isDark; }
+  toggleTheme(): void   { this.themeService.toggleTheme(); }
+
   ngOnInit() {
-    if (this.authService.getRole() !== 'ADMIN') {
-      this.router.navigate(['/chat']);
+    console.log('[AdminComponent] localStorage.role =', localStorage.getItem('role'));
+    console.log('[AdminComponent] localStorage.username =', localStorage.getItem('username'));
+
+    const role = this.authService.getRole();
+    console.log('[AdminComponent] ngOnInit – rôle détecté:', role);
+    console.log('[AdminComponent] Route actuelle =', this.router.url);
+
+    if (role !== 'ADMIN') {
+      console.warn('[AdminComponent] Accès refusé (rôle ≠ ADMIN) → redirection /login');
+      this.router.navigateByUrl('/login', { replaceUrl: true }).then(() => {
+        console.log('[AdminComponent] Route finale après redirection =', this.router.url);
+      });
       return;
     }
+
+    console.log('[AdminComponent] Accès ADMIN validé, maintien sur /admin');
     this.loadStats();
     this.loadUsers();
     this.loadMessages();
@@ -355,6 +372,6 @@ export class AdminComponent implements OnInit {
   goToFilieres() { this.router.navigate(['/gestion/filieres']); }
   goToSalles() { this.router.navigate(['/gestion/salles']); }
   goToMatieres() { this.router.navigate(['/gestion/matieres']); }
+  goToKnowledgeBase() { this.router.navigate(['/gestion/knowledge-base']); }
 }
-
 

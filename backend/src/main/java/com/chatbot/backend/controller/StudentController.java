@@ -7,7 +7,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/student")
@@ -52,6 +54,7 @@ public class StudentController {
         profile.put("institution", user.getInstitution());
         profile.put("faculty", user.getFaculty());
         profile.put("department", user.getDepartment());
+        profile.put("additionalInfo", user.getAdditionalInfo());
         profile.put("role", user.getRole().name());
 
         return ResponseEntity.ok(profile);
@@ -81,5 +84,58 @@ public class StudentController {
         Map<String, String> response = new HashMap<>();
         response.put("message", "Profil mis à jour avec succès");
         return ResponseEntity.ok(response);
+    }
+
+    // ============================================
+    // FILIÈRES DISTINCTES (pour admin notifications)
+    // ============================================
+    @GetMapping("/filieres")
+    public ResponseEntity<List<String>> getFilieres() {
+        List<String> filieres = userRepository.findByRole(User.Role.USER)
+                .stream()
+                .map(User::getFieldOfStudy)
+                .filter(f -> f != null && !f.isBlank())
+                .distinct()
+                .sorted()
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(filieres);
+    }
+
+    // ============================================
+    // LISTE DES PROFESSEURS (pour admin notifications)
+    // ============================================
+    @GetMapping("/professors")
+    public ResponseEntity<List<Map<String, Object>>> getProfessors() {
+        List<Map<String, Object>> profs = userRepository.findByRole(User.Role.PROFESSEUR)
+                .stream()
+                .map(u -> {
+                    Map<String, Object> m = new HashMap<>();
+                    m.put("id", u.getId());
+                    m.put("firstName", u.getFirstName() != null ? u.getFirstName() : "");
+                    m.put("lastName", u.getLastName() != null ? u.getLastName() : "");
+                    m.put("email", u.getEmail() != null ? u.getEmail() : "");
+                    m.put("department", u.getDepartment() != null ? u.getDepartment() : "");
+                    return m;
+                })
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(profs);
+    }
+
+    // ============================================
+    // CHERCHER UN ÉTUDIANT PAR ID (pour ciblage)
+    // ============================================
+    @GetMapping("/{id}/name")
+    public ResponseEntity<?> getStudentById(@PathVariable Long id) {
+        return userRepository.findById(id)
+                .filter(u -> u.getRole() == User.Role.USER)
+                .map(u -> {
+                    Map<String, Object> m = new HashMap<>();
+                    m.put("id", u.getId());
+                    m.put("firstName", u.getFirstName() != null ? u.getFirstName() : "");
+                    m.put("lastName", u.getLastName() != null ? u.getLastName() : "");
+                    m.put("fieldOfStudy", u.getFieldOfStudy() != null ? u.getFieldOfStudy() : "");
+                    return ResponseEntity.ok(m);
+                })
+                .orElse(ResponseEntity.notFound().build());
     }
 }

@@ -6,6 +6,7 @@ import { AuthService } from '../../services/auth.service';
 import { ChatService, ChatRequest, ChatResponse } from '../../services/chat.service';
 import { DocumentService } from '../../services/document.service';
 import { LanguageService } from '../../services/language.service';
+import { NotificationService, Notification } from '../../services/notification.service';
 
 interface Message {
   text: string;
@@ -48,6 +49,14 @@ export class ChatComponent implements OnInit {
   // Profil Ã©tudiant
   studentProfile: any = null;
   showProfilePanel = false;
+
+  // Notifications dans le chat
+  chatNotifs: Notification[] = [];
+  dismissedNotifIds = new Set<number>();
+  get visibleChatNotifs(): Notification[] {
+    return this.chatNotifs.filter(n => !this.dismissedNotifIds.has(n.id!));
+  }
+  dismissChatNotif(id: number) { this.dismissedNotifIds.add(id); }
 
   // Historique des conversations
   chats: ChatSession[] = [];
@@ -105,7 +114,8 @@ export class ChatComponent implements OnInit {
     private chatService: ChatService,
     private documentService: DocumentService,
     public router: Router,
-    public languageService: LanguageService
+    public languageService: LanguageService,
+    private notifSvc: NotificationService
   ) {
     this.languageService.currentLang$.subscribe(lang => {
       this.currentLang = lang;
@@ -125,6 +135,13 @@ export class ChatComponent implements OnInit {
     this.userRole = role.toUpperCase();
     this.isAdmin = this.userRole === 'ADMIN';
 
+    // Default document type based on role
+    if (this.userRole === 'PROFESSEUR' || this.userRole === 'ADMIN') {
+      this.documentType = 'attestation_travail';
+    } else {
+      this.documentType = 'certificat_scolarite';
+    }
+
     // Charger le profil Ã©tudiant
     this.studentProfile = this.authService.getStoredProfile();
     if (!this.studentProfile) {
@@ -132,6 +149,7 @@ export class ChatComponent implements OnInit {
         next: (profile) => {
           this.studentProfile = profile;
           this.authService.saveStudentProfile(profile);
+          if (!this.isAdmin) this.loadChatNotifications();
         },
         error: () => {
           console.log('Profil non disponible');
@@ -144,11 +162,42 @@ export class ChatComponent implements OnInit {
       this.fullName = `${this.studentProfile.firstName || ''} ${this.studentProfile.lastName || ''}`.trim();
     }
 
+    // Charger les notifications (sauf admin) si profil déjà disponible
+    if (!this.isAdmin && this.studentProfile) {
+      this.loadChatNotifications();
+    }
+
     this.loadChatsFromStorage();
     if (this.chats.length === 0) {
       this.createNewChat();
     } else {
       this.selectChat(this.chats[0].id);
+    }
+  }
+
+  // ============================================
+  // NOTIFICATIONS
+  // ============================================
+  loadChatNotifications() {
+    const profile = this.studentProfile || this.authService.getStoredProfile();
+    if (!profile) return;
+
+    if (this.userRole === 'USER') {
+      const fos = profile.fieldOfStudy;
+      if (fos) {
+        this.notifSvc.getForStudent(fos).subscribe({
+          next: list => this.chatNotifs = list,
+          error: () => {}
+        });
+      }
+    } else if (this.userRole === 'PROFESSEUR') {
+      const uid = profile.id?.toString();
+      if (uid) {
+        this.notifSvc.getForProfessor(uid).subscribe({
+          next: list => this.chatNotifs = list,
+          error: () => {}
+        });
+      }
     }
   }
 
@@ -338,20 +387,32 @@ export class ChatComponent implements OnInit {
   // CONTEXTE FORMULAIRE DOCUMENT
   // ============================================
   getFormContext(): string {
-    const proDocs = ['attestation_travail', 'attestation_salaire', 'contrat_travail', 'fiche_paie', 'demande_conge', 'demande_mutation', 'note_service'];
+    const proDocs = [
+      'attestation_travail', 'attestation_salaire',
+      'contrat_travail', 'fiche_paie',
+      'demande_conge', 'demande_mutation', 'note_service'
+    ];
     const stageDocs = ['attestation_stage', 'demande_stage'];
-    const civilDocs = ['attestation_residence', 'demande_extrait_naissance', 'demande_cin', 'demande_passeport', 'declaration_honneur', 'copie_conforme'];
-    const comDocs = ['facture', 'devis', 'bon_commande'];
-    const schoolDocs = ['certificat_scolarite', 'attestation_presence', 'demande_releve_notes', 'demande_conge_academique'];
-    const letterDocs = ['lettre_motivation', 'lettre_demande', 'lettre_reclamation', 'lettre_resiliation'];
+    const civilDocs = [
+      'attestation_residence', 'demande_extrait_naissance',
+      'demande_cin', 'demande_passeport',
+      'declaration_honneur', 'copie_conforme'
+    ];
+    const schoolDocs = [
+      'certificat_scolarite', 'attestation_presence',
+      'demande_releve_notes', 'demande_conge_academique'
+    ];
+    const letterDocs = [
+      'lettre_motivation', 'lettre_demande',
+      'lettre_reclamation', 'lettre_resiliation'
+    ];
 
-    if (this.documentType === 'cv') return 'CV';
-    if (proDocs.includes(this.documentType)) return 'PRO';
-    if (stageDocs.includes(this.documentType)) return 'STAGE';
-    if (civilDocs.includes(this.documentType)) return 'CIVIL';
-    if (comDocs.includes(this.documentType)) return 'COM';
-    if (schoolDocs.includes(this.documentType)) return 'SCHOOL';
-    if (letterDocs.includes(this.documentType)) return 'LETTER';
+    if (this.documentType === 'cv')                         return 'CV';
+    if (proDocs.includes(this.documentType))                return 'PRO';
+    if (stageDocs.includes(this.documentType))              return 'STAGE';
+    if (civilDocs.includes(this.documentType))              return 'CIVIL';
+    if (schoolDocs.includes(this.documentType))             return 'SCHOOL';
+    if (letterDocs.includes(this.documentType))             return 'LETTER';
     return 'GENERAL';
   }
 

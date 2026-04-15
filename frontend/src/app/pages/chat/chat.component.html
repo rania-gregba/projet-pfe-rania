@@ -226,6 +226,39 @@
       </div>
     </header>
 
+    <!-- Notification banners -->
+    <div class="chat-notif-stack" *ngIf="visibleChatNotifs.length > 0">
+      <div *ngFor="let n of visibleChatNotifs"
+           class="chat-notif-banner"
+           [class.chat-notif-urgent]="n.priority === 'URGENT'"
+           [class.chat-notif-warning]="n.priority === 'WARNING'"
+           [class.chat-notif-info]="n.priority === 'INFO'">
+        <span class="chat-notif-icon">
+          <svg *ngIf="n.priority==='URGENT'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <svg *ngIf="n.priority==='WARNING'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <svg *ngIf="n.priority==='INFO'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+        </span>
+        <div class="chat-notif-body">
+          <strong>{{ n.title }}</strong>
+          <span>{{ n.content }}</span>
+        </div>
+        <button class="chat-notif-close" (click)="dismissChatNotif(n.id!)" title="Fermer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
     <!-- Messages -->
     <div class="messages-viewport" #messagesContainer>
 
@@ -350,6 +383,7 @@
   <!-- ===== SIDE PANEL DOCUMENT ===== -->
   <div class="side-panel-overlay" *ngIf="showForm" (click)="showForm = false"></div>
   <aside class="side-panel animate-fade-in-right" *ngIf="showForm">
+
     <div class="panel-header">
       <h3>{{ t('form.title') }}</h3>
       <button class="close-btn" (click)="showForm = false">
@@ -360,72 +394,255 @@
     </div>
 
     <div class="panel-body">
+
+      <!-- ── TYPE DE DOCUMENT (filtré par rôle) ── -->
       <div class="form-group">
         <label>{{ t('form.type') }}</label>
         <select [(ngModel)]="documentType">
-          <optgroup [label]="t('doc.group_academic')">
-            <option value="certificat_scolarite">{{ t('doc.certificat_scolarite') }}</option>
-            <option value="demande_releve_notes">{{ t('doc.releve_notes') }}</option>
-            <option value="attestation_stage">{{ t('doc.attest_stage') }}</option>
-            <option value="attestation_presence">{{ t('doc.attest_presence') }}</option>
-          </optgroup>
-          <optgroup [label]="t('doc.group_admin')">
-            <option value="attestation_residence">{{ t('doc.attest_residence_label') }}</option>
-            <option value="copie_conforme">{{ t('doc.copie_conforme') }}</option>
-            <option value="declaration_honneur">{{ t('doc.declaration_honneur') }}</option>
-          </optgroup>
-          <optgroup [label]="t('doc.group_letters')">
-            <option value="lettre_motivation">{{ t('doc.lettre_motivation') }}</option>
-            <option value="lettre_demande">{{ t('doc.lettre_demande') }}</option>
-            <option value="lettre_reclamation">{{ t('doc.lettre_reclamation') }}</option>
-          </optgroup>
+
+          <!-- ÉTUDIANT : documents académiques et lettres -->
+          <ng-container *ngIf="userRole === 'ETUDIANT' || userRole === 'USER' || userRole === 'STUDENT'">
+            <optgroup label="Documents académiques">
+              <option value="certificat_scolarite">Attestation de scolarité</option>
+              <option value="attestation_presence">Attestation de présence</option>
+              <option value="attestation_stage">Attestation de stage</option>
+              <option value="demande_releve_notes">Relevé de notes</option>
+              <option value="demande_conge_academique">Demande de congé académique</option>
+              <option value="declaration_honneur">Déclaration sur l'honneur</option>
+            </optgroup>
+            <optgroup label="Lettres et courriers">
+              <option value="lettre_motivation">Lettre de motivation</option>
+              <option value="lettre_demande">Lettre de demande</option>
+              <option value="lettre_reclamation">Lettre de réclamation</option>
+            </optgroup>
+            <optgroup label="Documents civils">
+              <option value="attestation_residence">Attestation de résidence</option>
+              <option value="copie_conforme">Copie conforme</option>
+            </optgroup>
+          </ng-container>
+
+          <!-- PROFESSEUR : documents professionnels + lettres -->
+          <ng-container *ngIf="userRole === 'PROFESSEUR'">
+            <optgroup label="Documents professionnels">
+              <option value="attestation_travail">Attestation de travail</option>
+              <option value="attestation_salaire">Attestation de salaire</option>
+              <option value="demande_conge">Demande de congé</option>
+            </optgroup>
+            <optgroup label="CV & Lettres">
+              <option value="cv">Curriculum Vitae (CV)</option>
+              <option value="lettre_motivation">Lettre de motivation</option>
+              <option value="lettre_demande">Lettre de demande</option>
+              <option value="lettre_reclamation">Lettre de réclamation</option>
+            </optgroup>
+            <optgroup label="Documents civils">
+              <option value="attestation_residence">Attestation de résidence</option>
+              <option value="declaration_honneur">Déclaration sur l'honneur</option>
+              <option value="copie_conforme">Copie conforme</option>
+            </optgroup>
+          </ng-container>
+
+          <!-- ADMIN : tous les documents institutionnels -->
+          <ng-container *ngIf="userRole === 'ADMIN'">
+            <optgroup label="Documents institutionnels">
+              <option value="attestation_travail">Attestation de travail</option>
+              <option value="attestation_salaire">Attestation de salaire</option>
+              <option value="note_service">Note de service</option>
+              <option value="contrat_travail">Contrat de travail</option>
+            </optgroup>
+            <optgroup label="Documents académiques">
+              <option value="certificat_scolarite">Attestation de scolarité</option>
+              <option value="attestation_presence">Attestation de présence</option>
+              <option value="attestation_stage">Attestation de stage</option>
+              <option value="demande_releve_notes">Relevé de notes</option>
+            </optgroup>
+            <optgroup label="CV & Lettres">
+              <option value="cv">Curriculum Vitae (CV)</option>
+              <option value="lettre_demande">Lettre de demande</option>
+              <option value="copie_conforme">Copie conforme</option>
+              <option value="declaration_honneur">Déclaration sur l'honneur</option>
+            </optgroup>
+          </ng-container>
+
         </select>
       </div>
 
+      <!-- ── NOM COMPLET (toujours affiché) ── -->
       <div class="form-group">
         <label>{{ t('form.name') }}</label>
         <input type="text" [(ngModel)]="fullName" [placeholder]="t('form.name_placeholder')">
       </div>
 
-      <div class="form-group" *ngIf="getFormContext() === 'SCHOOL'">
-        <label>{{ t('form.academic_year') }}</label>
-        <input type="text" [(ngModel)]="academicYear" [placeholder]="t('form.academic_year_placeholder')">
-      </div>
+      <!-- ── CHAMPS CONTEXTUELS : PROFESSIONNEL (AT / AS / NOTE / CONTRAT) ── -->
+      <ng-container *ngIf="getFormContext() === 'PRO'">
+        <div class="form-group">
+          <label>Département / Service</label>
+          <input type="text" [(ngModel)]="companyName" placeholder="ex: Département Informatique">
+        </div>
+        <div class="form-group">
+          <label>Poste / Fonction</label>
+          <input type="text" [(ngModel)]="jobTitle" placeholder="ex: Professeur de Génie Logiciel">
+        </div>
+        <div class="form-group">
+          <label>Date de prise de fonction</label>
+          <input type="date" [(ngModel)]="startDate">
+        </div>
+        <div class="form-group" *ngIf="documentType === 'attestation_salaire'">
+          <label>Salaire mensuel brut (DT)</label>
+          <input type="text" [(ngModel)]="salary" placeholder="ex: 2500">
+        </div>
+        <div class="form-group" *ngIf="documentType === 'demande_conge'">
+          <label>Type de congé</label>
+          <select [(ngModel)]="requestedLeaveType">
+            <option value="Congé annuel">Congé annuel</option>
+            <option value="Congé maladie">Congé maladie</option>
+            <option value="Congé exceptionnel">Congé exceptionnel</option>
+            <option value="Congé maternité/paternité">Congé maternité/paternité</option>
+          </select>
+        </div>
+        <div class="form-group" *ngIf="documentType === 'demande_conge'">
+          <label>Du</label>
+          <input type="date" [(ngModel)]="leaveStartDate">
+        </div>
+        <div class="form-group" *ngIf="documentType === 'demande_conge'">
+          <label>Au</label>
+          <input type="date" [(ngModel)]="leaveEndDate">
+        </div>
+      </ng-container>
 
-      <div class="form-group" *ngIf="getFormContext() === 'CIVIL'">
-        <label>{{ t('form.address') }}</label>
-        <textarea [(ngModel)]="address" rows="2"></textarea>
-      </div>
+      <!-- ── CHAMPS CONTEXTUELS : SCOLAIRE ── -->
+      <ng-container *ngIf="getFormContext() === 'SCHOOL'">
+        <div class="form-group">
+          <label>Année universitaire</label>
+          <input type="text" [(ngModel)]="academicYear" placeholder="ex: 2024/2025">
+        </div>
+        <div class="form-group" *ngIf="documentType === 'demande_conge_academique'">
+          <label>Type de congé</label>
+          <select [(ngModel)]="requestedLeaveType">
+            <option value="Congé médical">Congé médical</option>
+            <option value="Congé familial">Congé familial</option>
+            <option value="Interruption temporaire d'études">Interruption temporaire d'études</option>
+            <option value="Autre">Autre</option>
+          </select>
+        </div>
+        <div class="form-group" *ngIf="documentType === 'demande_conge_academique'">
+          <label>Du</label>
+          <input type="date" [(ngModel)]="leaveStartDate">
+        </div>
+        <div class="form-group" *ngIf="documentType === 'demande_conge_academique'">
+          <label>Au</label>
+          <input type="date" [(ngModel)]="leaveEndDate">
+        </div>
+      </ng-container>
 
-      <div class="form-group" *ngIf="getFormContext() === 'STAGE'">
-        <label>{{ t('form.company') }}</label>
-        <input type="text" [(ngModel)]="internshipCompany" [placeholder]="t('form.company')">
-      </div>
+      <!-- ── CHAMPS CONTEXTUELS : STAGE ── -->
+      <ng-container *ngIf="getFormContext() === 'STAGE'">
+        <div class="form-group">
+          <label>Entreprise d'accueil</label>
+          <input type="text" [(ngModel)]="internshipCompany" placeholder="ex: Entreprise XYZ">
+        </div>
+        <div class="form-group">
+          <label>Département / Service</label>
+          <input type="text" [(ngModel)]="jobTitle" placeholder="ex: Développement Web">
+        </div>
+        <div class="form-group">
+          <label>Durée du stage</label>
+          <input type="text" [(ngModel)]="internshipDuration" placeholder="ex: 2 mois (01/06 – 31/07/2025)">
+        </div>
+      </ng-container>
 
-      <div class="form-group" *ngIf="getFormContext() === 'STAGE'">
-        <label>{{ t('form.duration') }}</label>
-        <input type="text" [(ngModel)]="internshipDuration" [placeholder]="t('form.duration_placeholder')">
-      </div>
+      <!-- ── CHAMPS CONTEXTUELS : CIVIL ── -->
+      <ng-container *ngIf="getFormContext() === 'CIVIL'">
+        <div class="form-group">
+          <label>Adresse complète</label>
+          <textarea [(ngModel)]="address" rows="2" placeholder="Numéro, Rue, Ville, Code Postal"></textarea>
+        </div>
+        <div class="form-group" *ngIf="!studentProfile?.cin">
+          <label>CIN</label>
+          <input type="text" [(ngModel)]="cin" placeholder="ex: 12345678">
+        </div>
+      </ng-container>
 
-      <div class="form-group" *ngIf="getFormContext() === 'LETTER'">
-        <label>{{ t('form.recipient') }}</label>
-        <input type="text" [(ngModel)]="companyName" [placeholder]="t('form.recipient')">
-      </div>
+      <!-- ── CHAMPS CONTEXTUELS : LETTRE ── -->
+      <ng-container *ngIf="getFormContext() === 'LETTER'">
+        <div class="form-group">
+          <label>Destinataire</label>
+          <input type="text" [(ngModel)]="companyName"
+                 placeholder="ex: M. le Directeur des Ressources Humaines">
+        </div>
+        <div class="form-group">
+          <label>Objet de la lettre</label>
+          <input type="text" [(ngModel)]="jobTitle"
+                 placeholder="ex: Candidature pour un stage en développement">
+        </div>
+        <div class="form-group">
+          <label>Email de contact</label>
+          <input type="email" [(ngModel)]="email" placeholder="votre@email.com">
+        </div>
+        <div class="form-group">
+          <label>Téléphone</label>
+          <input type="text" [(ngModel)]="phoneNumber" placeholder="ex: +216 XX XXX XXX">
+        </div>
+      </ng-container>
 
+      <!-- ── CHAMPS CONTEXTUELS : CV ── -->
+      <ng-container *ngIf="getFormContext() === 'CV'">
+        <div class="form-group">
+          <label>Poste visé</label>
+          <input type="text" [(ngModel)]="jobTitle"
+                 placeholder="ex: Développeur Full-Stack / Enseignant en Informatique">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" [(ngModel)]="email" placeholder="votre@email.com">
+        </div>
+        <div class="form-group">
+          <label>Téléphone</label>
+          <input type="text" [(ngModel)]="phoneNumber" placeholder="+216 XX XXX XXX">
+        </div>
+        <div class="form-group">
+          <label>Adresse</label>
+          <input type="text" [(ngModel)]="address" placeholder="Ville, Pays">
+        </div>
+        <div class="form-group">
+          <label>Formation complémentaire</label>
+          <input type="text" [(ngModel)]="schoolName"
+                 placeholder="ex: Baccalauréat Scientifique – Lycée XYZ">
+        </div>
+      </ng-container>
+
+      <!-- ── NOTE DE SERVICE ── -->
+      <ng-container *ngIf="documentType === 'note_service'">
+        <div class="form-group">
+          <label>Destinataires</label>
+          <input type="text" [(ngModel)]="companyName"
+                 placeholder="ex: Tous les professeurs / Tous les étudiants">
+        </div>
+        <div class="form-group">
+          <label>Objet de la note</label>
+          <input type="text" [(ngModel)]="jobTitle"
+                 placeholder="ex: Rappel des dates des examens S1">
+        </div>
+      </ng-container>
+
+      <!-- ── INFORMATIONS SUPPLÉMENTAIRES (toujours visible) ── -->
       <div class="form-group">
         <label>{{ t('form.additional') }}</label>
         <textarea [(ngModel)]="additionalInfo" rows="3"
                   [placeholder]="t('form.additional_placeholder')"></textarea>
       </div>
 
+      <!-- ── FORMAT ── -->
       <div class="form-group">
         <label>{{ t('form.format') }}</label>
         <div class="format-tabs">
-          <button [class.active]="documentFormat === 'PDF'" (click)="documentFormat = 'PDF'">PDF</button>
-          <button [class.active]="documentFormat === 'WORD'" (click)="documentFormat = 'WORD'">Word</button>
+          <button [class.active]="documentFormat === 'PDF'"
+                  (click)="documentFormat = 'PDF'">PDF</button>
+          <button [class.active]="documentFormat === 'WORD'"
+                  (click)="documentFormat = 'WORD'">Word</button>
         </div>
       </div>
-    </div>
+
+    </div><!-- end panel-body -->
 
     <div class="panel-footer">
       <button class="btn-primary-full" (click)="generateDocument()" [disabled]="isGenerating">
@@ -433,6 +650,7 @@
         <span *ngIf="isGenerating" class="loader-text">{{ t('form.generating') }}</span>
       </button>
     </div>
+
   </aside>
 
 </div>

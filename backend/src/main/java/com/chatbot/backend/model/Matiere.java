@@ -4,6 +4,10 @@ import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "matieres")
@@ -22,19 +26,30 @@ public class Matiere {
     @Column(unique = true, nullable = false)
     private String code;
 
-    // Coefficient de la matière
+    // Coefficient de la matiere
     private Double coefficient;
 
     // Volume horaire par semaine (en heures)
     private Integer volumeHoraire;
 
-    // Type : CM (Cours Magistral), TD (Travaux Dirigés), TP (Travaux Pratiques)
+    // Type : CM (Cours Magistral), TD (Travaux Diriges), TP (Travaux Pratiques)
     @Enumerated(EnumType.STRING)
     private TypeMatiere type = TypeMatiere.CM;
 
-    // Filière à laquelle appartient cette matière
+    // Many-to-Many: une matiere peut appartenir a plusieurs filieres
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+        name = "matiere_filiere",
+        joinColumns = @JoinColumn(name = "matiere_id"),
+        inverseJoinColumns = @JoinColumn(name = "filiere_id")
+    )
+    @JsonIgnoreProperties({"matieres"})
+    private Set<Filiere> filieres = new HashSet<>();
+
+    // Keep backward compatibility: single filiere for legacy code
     @ManyToOne
     @JoinColumn(name = "filiere_id")
+    @JsonIgnoreProperties({"matieres"})
     private Filiere filiere;
 
     public enum TypeMatiere {

@@ -1,9 +1,10 @@
-﻿import { Component } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { LanguageService } from '../../services/language.service';
+import { ThemeService } from '../../services/theme.service';
 
 @Component({
   selector: 'app-register',
@@ -16,269 +17,209 @@ export class RegisterComponent {
 
   selectedRole = '';
 
+  // ── Identifiants admin ──
   studentUniqueId = '';
-  profUniqueId = '';
+  profUniqueId    = '';
 
-  firstName = '';
-  lastName = '';
-  email = '';
-  cin = '';
-  phone = '';
-  address = '';
-  gender = '';
+  // ── Informations personnelles communes ──
+  firstName   = '';
+  lastName    = '';
+  birthDate   = '';
+  birthPlace  = '';
+  gender      = '';
+  nationality = '';
+  cin         = '';
 
-  fieldOfStudy = '';
-  bacType = '';
-  scholarship = '';
-  department = '';
+  // ── Coordonnées ──
+  email      = '';
+  phone      = '';
+  address    = '';
+  city       = '';
+  postalCode = '';
+  country    = '';
 
-  username = '';
-  password = '';
+  // ── Infos académiques antérieures (étudiant) ──
+  lastDiploma        = '';
+  diplomeSpecialite  = '';
+  etablissementOrigine = '';
+  anneeObtention     = '';
+  moyenneGenerale    = '';
+  mention            = '';
+
+  // ── Choix de formation (étudiant) ──
+  cycleChoisi       = '';
+  specialiteChoisie = '';
+  modeEtude         = '';
+
+  // ── Financier (étudiant) ──
+  modePaiement = '';
+  demandeB     = '';
+
+  // ── Enseignement (professeur) ──
+  matieresProfesseur = '';
+  cyclesConcernes: string[] = [];
+
+  // ── Compte ──
+  username        = '';
+  password        = '';
   confirmPassword = '';
-  isConfirmed = false;
 
-  showPassword = false;
+  // ── Validation ──
+  isConfirmed         = false;
+  isConfirmedAccuracy = false;
+
+  showPassword        = false;
   showConfirmPassword = false;
-  errorMessage = '';
-  successMessage = '';
-  isLoading = false;
-  currentLang = 'fr';
+  errorMessage        = '';
+  successMessage      = '';
+  isLoading           = false;
+  currentLang         = 'fr';
 
   constructor(
-    private authService: AuthService,
-    private router: Router,
-    private languageService: LanguageService
+    private authService:    AuthService,
+    private router:         Router,
+    private languageService: LanguageService,
+    private themeService:   ThemeService
   ) {
-    this.languageService.currentLang$.subscribe(lang => {
-      this.currentLang = lang;
-    });
+    this.languageService.currentLang$.subscribe(lang => { this.currentLang = lang; });
   }
 
-  t(key: string): string {
-    return this.languageService.t(key);
-  }
+  get isDark(): boolean { return this.themeService.isDark; }
+  toggleTheme(): void   { this.themeService.toggleTheme(); }
+  t(key: string): string { return this.languageService.t(key); }
 
-  private localized(fr: string, en: string, ar: string): string {
+  private L(fr: string, en: string, ar: string): string {
     if (this.currentLang === 'en') return en;
     if (this.currentLang === 'ar') return ar;
     return fr;
   }
 
-  text(key: string): string {
-    const translations: Record<string, Record<string, string>> = {
-      fr: {
-        cs: 'Informatique / Computer Science',
-        management: 'Gestion / Management',
-        engineering: 'Ingenierie / Engineering',
-        law: 'Droit / Law',
-        sciences: 'Sciences',
-        technical: 'Technique / Technical',
-        math: 'Math',
-        eco: 'Eco-Gestion / Economics',
-        dept_placeholder: 'Ex: Informatique et IA'
-      },
-      en: {
-        cs: 'Computer Science',
-        management: 'Management',
-        engineering: 'Engineering',
-        law: 'Law',
-        sciences: 'Science',
-        technical: 'Technical',
-        math: 'Mathematics',
-        eco: 'Economics and Management',
-        dept_placeholder: 'Example: Computer Science and AI'
-      },
-      ar: {
-        cs: 'إعلامية',
-        management: 'تصرف',
-        engineering: 'هندسة',
-        law: 'قانون',
-        sciences: 'علوم',
-        technical: 'تقني',
-        math: 'رياضيات',
-        eco: 'اقتصاد وتصرف',
-        dept_placeholder: 'مثال: إعلامية وذكاء اصطناعي'
-      }
-    };
-
-    return translations[this.currentLang]?.[key] || translations['fr'][key] || key;
+  toggleCycle(cycle: string) {
+    const i = this.cyclesConcernes.indexOf(cycle);
+    if (i === -1) this.cyclesConcernes.push(cycle);
+    else          this.cyclesConcernes.splice(i, 1);
   }
+  hasCycle(c: string): boolean { return this.cyclesConcernes.includes(c); }
 
-  goToLogin() {
-    this.router.navigate(['/login']);
-  }
+  goToLogin() { this.router.navigate(['/login']); }
 
-  onIdentifierChange(value: string) {
-    if (this.selectedRole === 'USER') {
-      this.studentUniqueId = value;
-    } else {
-      this.profUniqueId = value;
-    }
-  }
-
-  get isStudentIdValid(): boolean {
-    return this.studentUniqueId.trim().length >= 4;
-  }
-
-  get isProfIdValid(): boolean {
-    return this.profUniqueId.trim().length >= 4;
+  selectRole(role: string) {
+    this.selectedRole = role;
+    this.errorMessage = '';
   }
 
   onRegister() {
-    this.errorMessage = '';
+    this.errorMessage  = '';
     this.successMessage = '';
 
     if (!this.selectedRole) {
-      this.errorMessage = this.localized(
-        'Veuillez choisir un role (Etudiant ou Professeur)',
-        'Please choose a role (Student or Professor)',
-        'الرجاء اختيار دورك (طالب أو أستاذ)'
-      );
+      this.errorMessage = this.L('Veuillez choisir un rôle.', 'Please choose a role.', 'يرجى اختيار الدور.');
       return;
     }
 
-    const studentId = this.studentUniqueId.trim();
-    const profId = this.profUniqueId.trim();
-
-    if (this.selectedRole === 'USER' && !studentId) {
-      this.errorMessage = this.localized(
-        'L\'identifiant etudiant est obligatoire',
-        'Student ID is required',
-        'معرف الطالب إجباري'
-      );
+    const id = this.selectedRole === 'USER' ? this.studentUniqueId.trim() : this.profUniqueId.trim();
+    if (!id) {
+      this.errorMessage = this.L('L\'identifiant administratif est obligatoire.', 'Admin ID is required.', 'المعرف الإداري إجباري.');
       return;
     }
 
-    if (this.selectedRole === 'PROFESSEUR' && !profId) {
-      this.errorMessage = this.localized(
-        'L\'identifiant professeur est obligatoire',
-        'Professor ID is required',
-        'معرف الأستاذ إجباري'
-      );
+    if (!this.email.trim()) {
+      this.errorMessage = this.L('L\'email est obligatoire.', 'Email is required.', 'البريد الإلكتروني إجباري.');
       return;
     }
-
-    if (!this.email || !this.email.trim()) {
-      this.errorMessage = this.localized(
-        'L\'adresse email est obligatoire',
-        'Email address is required',
-        'البريد الإلكتروني إجباري'
-      );
-      return;
-    }
-
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email)) {
-      this.errorMessage = this.localized(
-        'Veuillez entrer une adresse email valide',
-        'Please enter a valid email address',
-        'الرجاء إدخال بريد إلكتروني صحيح'
-      );
+      this.errorMessage = this.L('Email invalide.', 'Invalid email.', 'بريد إلكتروني غير صحيح.');
       return;
     }
-
-    if (!this.cin || !this.cin.trim()) {
-      this.errorMessage = this.localized(
-        'Le numero CIN est obligatoire',
-        'National ID number is required',
-        'رقم بطاقة التعريف إجباري'
-      );
+    if (!this.cin.trim()) {
+      this.errorMessage = this.L('Le CIN / Passeport est obligatoire.', 'CIN / Passport is required.', 'رقم البطاقة إجباري.');
       return;
     }
-
-    if (!this.username || !this.username.trim()) {
-      this.errorMessage = this.localized(
-        'Le nom d\'utilisateur est obligatoire',
-        'Username is required',
-        'اسم المستخدم إجباري'
-      );
+    if (!this.username.trim() || this.username.trim().length < 3) {
+      this.errorMessage = this.L('Nom d\'utilisateur trop court (min 3).', 'Username too short (min 3).', 'اسم المستخدم قصير جدا.');
       return;
     }
-
-    if (this.username.trim().length < 3) {
-      this.errorMessage = this.localized(
-        'Le nom d\'utilisateur doit contenir au moins 3 caracteres',
-        'Username must contain at least 3 characters',
-        'يجب أن يحتوي اسم المستخدم على 3 أحرف على الأقل'
-      );
+    if (!this.password || this.password.length < 6) {
+      this.errorMessage = this.L('Mot de passe trop court (min 6).', 'Password too short (min 6).', 'كلمة المرور قصيرة جدا.');
       return;
     }
-
-    if (!this.password) {
-      this.errorMessage = this.localized(
-        'Le mot de passe est obligatoire',
-        'Password is required',
-        'كلمة المرور إجبارية'
-      );
-      return;
-    }
-
-    if (this.password.length < 6) {
-      this.errorMessage = this.localized(
-        'Le mot de passe doit contenir au minimum 6 caracteres',
-        'Password must contain at least 6 characters',
-        'يجب أن تحتوي كلمة المرور على 6 أحرف على الأقل'
-      );
-      return;
-    }
-
     if (this.password !== this.confirmPassword) {
-      this.errorMessage = this.localized(
-        'Les mots de passe ne correspondent pas',
-        'Passwords do not match',
-        'كلمتا المرور غير متطابقتين'
-      );
+      this.errorMessage = this.L('Les mots de passe ne correspondent pas.', 'Passwords do not match.', 'كلمتا المرور غير متطابقتين.');
       return;
     }
-
     if (!this.isConfirmed) {
-      this.errorMessage = this.t('register.accept_terms');
+      this.errorMessage = this.L('Veuillez accepter les conditions générales.', 'Please accept the terms.', 'يرجى قبول الشروط العامة.');
+      return;
+    }
+    if (!this.isConfirmedAccuracy) {
+      this.errorMessage = this.L('Veuillez confirmer l\'exactitude des informations.', 'Please confirm accuracy.', 'يرجى تأكيد صحة المعلومات.');
       return;
     }
 
-    this.isLoading = true;
+    // Build extra info as JSON
+    const additionalInfo = this.selectedRole === 'USER'
+      ? JSON.stringify({
+          lastDiploma:         this.lastDiploma,
+          diplomeSpecialite:   this.diplomeSpecialite,
+          etablissementOrigine:this.etablissementOrigine,
+          anneeObtention:      this.anneeObtention,
+          moyenneGenerale:     this.moyenneGenerale,
+          mention:             this.mention,
+          cycleChoisi:         this.cycleChoisi,
+          specialiteChoisie:   this.specialiteChoisie,
+          modeEtude:           this.modeEtude,
+          modePaiement:        this.modePaiement,
+          demandeB:            this.demandeB,
+          city:                this.city,
+          postalCode:          this.postalCode,
+          country:             this.country
+        })
+      : JSON.stringify({
+          matieresProfesseur: this.matieresProfesseur,
+          cyclesConcernes:    this.cyclesConcernes,
+          city:               this.city,
+          postalCode:         this.postalCode,
+          country:            this.country
+        });
 
-    const userData = {
-      username: this.username.trim(),
-      email: this.email.trim(),
-      password: this.password,
-      cin: this.cin.trim(),
-      identifier: this.selectedRole === 'USER' ? studentId : profId,
-      role: this.selectedRole === 'USER' ? 'STUDENT' : 'PROFESSEUR',
-      firstName: this.firstName.trim(),
-      lastName: this.lastName.trim(),
-      phone: this.phone.trim(),
-      address: this.address.trim(),
-      gender: this.gender,
-      fieldOfStudy: this.fieldOfStudy,
-      bacType: this.bacType,
-      scholarship: this.scholarship,
-      department: this.department
+    const payload: any = {
+      username:      this.username.trim(),
+      email:         this.email.trim(),
+      password:      this.password,
+      cin:           this.cin.trim(),
+      studentId:     id,
+      role:          this.selectedRole === 'USER' ? 'USER' : 'PROFESSEUR',
+      firstName:     this.firstName.trim(),
+      lastName:      this.lastName.trim(),
+      birthDate:     this.birthDate,
+      birthPlace:    this.birthPlace.trim(),
+      gender:        this.gender,
+      nationality:   this.nationality.trim(),
+      phone:         this.phone.trim(),
+      address:       this.address.trim(),
+      department:    this.selectedRole === 'USER' ? '' : this.matieresProfesseur.trim(),
+      academicLevel: this.selectedRole === 'USER' ? this.cycleChoisi : '',
+      institution:   this.selectedRole === 'USER' ? this.etablissementOrigine.trim() : '',
+      fieldOfStudy:  this.selectedRole === 'USER' ? this.diplomeSpecialite.trim() : '',
+      scholarship:   this.selectedRole === 'USER' ? this.demandeB : '',
+      additionalInfo
     };
 
-    this.authService.register(userData).subscribe({
+    this.isLoading = true;
+    this.authService.register(payload).subscribe({
       next: (res) => {
         this.isLoading = false;
-        this.successMessage = this.t('register.success');
-        this.authService.saveToken(res.token);
-        this.authService.saveUserInfo(res.username, res.role);
+        this.successMessage = this.L('Compte créé avec succès !', 'Account created successfully!', 'تم إنشاء الحساب بنجاح!');
+        this.authService.saveSession(res);
         setTimeout(() => {
-          if (res.role === 'PROFESSEUR') {
-            this.router.navigate(['/professeur']);
-          } else {
-            this.router.navigate(['/etudiant']);
-          }
+          this.router.navigate([this.selectedRole === 'PROFESSEUR' ? '/professeur' : '/etudiant']);
         }, 1600);
       },
       error: (err) => {
         this.isLoading = false;
         this.errorMessage =
-          err.error?.message ||
-          err.error?.error ||
-          this.localized(
-            'Erreur lors de l\'inscription. Verifiez vos informations.',
-            'Registration failed. Please check your information.',
-            'حدث خطأ أثناء التسجيل. يرجى التأكد من بياناتك.'
-          );
+          err.error?.message || err.error?.error ||
+          this.L('Erreur lors de l\'inscription.', 'Registration failed.', 'حدث خطأ أثناء التسجيل.');
       }
     });
   }
