@@ -9,7 +9,15 @@ Développé avec Spring Boot 3, Angular 17 et FastAPI RAG.
 - Asma Mbarek
 
 ## Technologies
-- Backend : Spring Boot 3 + Java
-- Frontend : Angular 17 + TypeScript  
-- Serveur RAG : FastAPI + ChromaDB + Groq API
-- Base de données : PostgreSQL
+- Backend : Spring Boot 3 + Java + PostgreSQL
+- Frontend : Angular 17 + TypeScript
+- Serveur RAG : FastAPI + ChromaDB + Groq API (Llama 3)
+- Sécurité : JWT + BCrypt + Spring Security
+
+## Fonctionnalités
+- Authentification sécurisée (JWT + code 12 chiffres)
+- Chatbot intelligent multilingue (FR/EN/AR)
+- Génération automatique de documents (PDF/Word)
+- Gestion des notes par professeur
+- Emploi du temps automatique et manuel
+- Gestion des filières, salles et matières
