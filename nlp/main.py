@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 from contextlib import asynccontextmanager
 from nlp_service import analyze_message
 from rag_service import (answer_with_rag, index_document, create_vector_store,
-                         chat_with_groq, load_vector_store,
+                         chat_with_groq, load_vector_store, rewrite_question,
                          DOCUMENTS_DIR, DOCUMENTS_DIR_STUDENT, DOCUMENTS_DIR_PROF,
                          CHROMA_DIR, CHROMA_DIR_PROF)
 import shutil
@@ -41,7 +41,7 @@ def _safe_print(msg):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Indexe automatiquement la base de connaissances au démarrage"""
-    _safe_print("[START] FASTO NLP Service demarrage...")
+    _safe_print("[START] FPST SmartDesk NLP Service demarrage...")
     _safe_print("[INFO] Verification de la base de connaissances...")
 
     vector_store = load_vector_store()
@@ -70,12 +70,12 @@ async def lifespan(app: FastAPI):
     else:
         _safe_print("[WARN] GROQ_API_KEY non configuree !")
 
-    _safe_print("[READY] FASTO est pret !")
+    _safe_print("[READY] FPST SmartDesk est pret !")
     yield
-    _safe_print("[STOP] FASTO arrete.")
+    _safe_print("[STOP] FPST SmartDesk arrete.")
 
 app = FastAPI(
-    title="FASTO — Faculty Assistant & Smart Technology Oracle",
+    title="FPST SmartDesk — Faculty Assistant & Smart Technology Oracle",
     description="Service NLP + RAG + Groq pour la gestion de faculté privée",
     version="2.0",
     lifespan=lifespan
@@ -91,35 +91,65 @@ app.add_middleware(
 class MessageRequest(BaseModel):
     message: str
     language: str = "fr"
+    conversation_history: Optional[list] = None
 
 class RagRequest(BaseModel):
     question: str
     language: str = "fr"
     user_role: str = "ETUDIANT"
+    conversation_history: Optional[list] = None
 
 class GroqChatRequest(BaseModel):
     message: str
     language: str = "fr"
     student_context: Optional[dict] = None
     user_role: str = "ETUDIANT"
+    conversation_history: Optional[list] = None
 
 class UpdateContentRequest(BaseModel):
     content: str
+
+class RewriteRequest(BaseModel):
+    message: str
+    language: str = "fr"
+    conversation_history: Optional[list] = None
 
 # ============================================
 # ROUTE PRINCIPALE NLP
 # ============================================
 @app.post("/analyze")
 async def analyze(request: MessageRequest):
-    result = analyze_message(request.message, request.language)
+    result = analyze_message(
+        request.message,
+        request.language,
+        request.conversation_history
+    )
     return result
+
+# ============================================
+# ROUTE REWRITE — REFORMULATION DE REQUÊTE
+# ============================================
+@app.post("/rewrite")
+async def rewrite(request: RewriteRequest):
+    """Rewrites an ambiguous follow-up into a standalone question using conversation history."""
+    rewritten = rewrite_question(
+        request.message,
+        request.conversation_history or [],
+        request.language
+    )
+    return {"original": request.message, "rewritten": rewritten}
 
 # ============================================
 # ROUTE RAG — QUESTION SUR LES DOCUMENTS
 # ============================================
 @app.post("/rag/ask")
 async def ask_rag(request: RagRequest):
-    result = answer_with_rag(request.question, request.language, request.user_role)
+    result = answer_with_rag(
+        request.question,
+        request.language,
+        request.user_role,
+        request.conversation_history
+    )
     return result
 
 # ============================================
@@ -127,30 +157,16 @@ async def ask_rag(request: RagRequest):
 # ============================================
 @app.post("/groq/chat")
 async def groq_chat(request: GroqChatRequest):
-    """Chat direct avec FASTO via Groq pour les questions générales"""
-    enriched_message = request.message
-
-    if request.student_context:
-        ctx = request.student_context
-        context_parts = []
-        if ctx.get('firstName'):
-            context_parts.append(f"Prénom: {ctx['firstName']}")
-        if ctx.get('lastName'):
-            context_parts.append(f"Nom: {ctx['lastName']}")
-        if ctx.get('fieldOfStudy'):
-            context_parts.append(f"Filière: {ctx['fieldOfStudy']}")
-        if ctx.get('academicLevel'):
-            context_parts.append(f"Niveau: {ctx['academicLevel']}")
-        if ctx.get('studentId'):
-            context_parts.append(f"N° étudiant: {ctx['studentId']}")
-        if ctx.get('role'):
-            context_parts.append(f"Rôle: {ctx['role']}")
-
-        if context_parts:
-            context_info = "\n[Contexte utilisateur: " + ", ".join(context_parts) + "]\n\n"
-            enriched_message = context_info + "Question: " + request.message
-
-    result = chat_with_groq(enriched_message, request.language, request.user_role)
+    """Chat direct avec FPST SmartDesk via Groq pour les questions générales"""
+    # Pass student_context to the system prompt (NOT injected into the user message)
+    # Injecting into user message caused Groq to respond about the profile instead of the question
+    result = chat_with_groq(
+        request.message,
+        request.language,
+        request.user_role,
+        request.student_context,
+        request.conversation_history
+    )
     return result
 
 # ============================================
@@ -213,7 +229,7 @@ async def index_all(audience: str = Query(default="all", description="student | 
 # ============================================
 @app.get("/rag/status")
 async def rag_status():
-    """Vérifie l'état complet du service FASTO"""
+    """Vérifie l'état complet du service FPST SmartDesk"""
     from rag_service import GROQ_API_KEY
 
     has_vs_student = load_vector_store("student") is not None
@@ -231,7 +247,7 @@ async def rag_status():
     prof_files    = count_files(DOCUMENTS_DIR_PROF)
 
     return {
-        "assistant_name": "FASTO",
+        "assistant_name": "FPST SmartDesk",
         "version": "2.1",
         "vector_store_ready": has_vs_student,
         "vector_store_prof_ready": has_vs_prof,
@@ -339,7 +355,7 @@ async def update_document_content(filename: str, body: UpdateContentRequest,
 @app.get("/health")
 async def health():
     return {
-        "status": "✅ FASTO (Faculty Assistant & Smart Technology Oracle) is running!",
+        "status": "✅ FPST SmartDesk (Faculty Assistant & Smart Technology Oracle) is running!",
         "version": "2.0",
         "services": ["NLP", "RAG", "Groq AI"],
         "languages": ["Français", "العربية", "الدارجة التونسية"]

@@ -19,13 +19,12 @@ public class StudentController {
 
     private final UserRepository userRepository;
 
-    // ============================================
+
     // RÉCUPÉRER LE PROFIL ÉTUDIANT
-    // ============================================
+
     @GetMapping("/profile")
     public ResponseEntity<?> getProfile(@RequestHeader(value = "Authorization", required = false) String authHeader) {
-        // Extraire le username du token (simplifié — dans un vrai projet, utiliser le JwtService)
-        // Pour l'instant, on accepte un paramètre username
+
         return ResponseEntity.ok(Map.of("message", "Utilisez /profile/{username}"));
     }
 
@@ -56,6 +55,9 @@ public class StudentController {
         profile.put("department", user.getDepartment());
         profile.put("additionalInfo", user.getAdditionalInfo());
         profile.put("role", user.getRole().name());
+        profile.put("specialite", user.getSpecialite());
+        profile.put("filieresProfesseur", user.getFilieresProfesseur());
+        profile.put("matieresEnseignees", user.getMatieresEnseignees());
 
         return ResponseEntity.ok(profile);
     }

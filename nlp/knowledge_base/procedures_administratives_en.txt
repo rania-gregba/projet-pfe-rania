@@ -74,7 +74,7 @@ DURING THE INTERNSHIP:
   • Company supervisor evaluates monthly
   • Academic supervisor monitors progress
 
-AFTER THE INTERNSHIP:
+AFTER THE INTERNSHIP: abc 
   • Submit internship report (30 days max)
   • Defense before a committee (L3 and M2)
   • Final grade: Report (40%) + Defense (30%) + Supervisor evaluation (30%)

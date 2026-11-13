@@ -17,9 +17,9 @@ public class ChatController {
 
     private final ChatService chatService;
 
-    // ============================================
+
     // ENVOYER UN MESSAGE — retourne un JSON propre
-    // ============================================
+
     @PostMapping("/send")
     public ResponseEntity<Map<String, Object>> sendMessage(
             @RequestBody Map<String, Object> request
@@ -42,9 +42,8 @@ public class ChatController {
         return ResponseEntity.ok(response);
     }
 
-    // ============================================
     // RÉCUPÉRER L'HISTORIQUE
-    // ============================================
+
     @GetMapping("/history/{username}")
     public ResponseEntity<List<ChatMessage>> getHistory(
             @PathVariable String username

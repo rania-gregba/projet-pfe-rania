@@ -13,7 +13,7 @@ import { Router } from '@angular/router';
   styleUrls: ['./header.component.css']
 })
 export class HeaderComponent {
-  @Input() pageTitle = 'Portail FASTO';
+  @Input() pageTitle = 'Portail FPST SmartDesk';
   @Input() notifications = 0;
   @Input() userName = 'Utilisateur';
   @Input() userInitials = 'U';

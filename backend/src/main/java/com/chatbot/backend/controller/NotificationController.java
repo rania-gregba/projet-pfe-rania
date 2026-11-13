@@ -17,13 +17,13 @@ public class NotificationController {
 
     private final NotificationRepository repo;
 
-    // ── Admin : liste toutes ────────────────────────────────────────
+    // ── Admin : liste
     @GetMapping
     public List<Notification> getAll() {
         return repo.findAllByOrderByCreatedAtDesc();
     }
 
-    // ── Admin : créer une notification ────────────────────────────
+    // ── Admin : créer une notification
     @PostMapping
     public ResponseEntity<Notification> create(@RequestBody Notification notif) {
         if (notif.getTargetIds() == null || notif.getTargetIds().isBlank())
@@ -31,7 +31,7 @@ public class NotificationController {
         return ResponseEntity.ok(repo.save(notif));
     }
 
-    // ── Admin : activer / désactiver ───────────────────────────────
+    // ── Admin : activer / désactiver
     @PatchMapping("/{id}/toggle")
     public ResponseEntity<?> toggle(@PathVariable Long id) {
         return repo.findById(id).map(n -> {

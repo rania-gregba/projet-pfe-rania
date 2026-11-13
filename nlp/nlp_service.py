@@ -1,12 +1,152 @@
 # ============================================
-# SERVICE NLP COMPLET — FASTO
+# SERVICE NLP COMPLET — FPST SmartDesk
 # Faculty Assistant & Smart Technology Oracle
 # Français + English + Arabe + Derja tunisienne
 # ============================================
 
 import spacy
 import re
+import os
+import unicodedata
 from langdetect import detect
+from dotenv import load_dotenv
+
+load_dotenv()
+_GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+# Lightweight, fast model used ONLY for classification (not generation)
+_CLASSIFIER_MODEL = "llama-3.1-8b-instant"
+
+# ============================================
+# ALL VALID INTENT LABELS
+# ============================================
+_ALL_INTENTS = {
+    "salutation", "au_revoir", "remerciement", "identite_bot", "vie_campus",
+    "demande_attestation", "demande_attestation_travail",
+    "demande_attestation_scolarite", "demande_attestation_residence",
+    "demande_releve_notes", "demande_emploi_temps", "demande_salle",
+    "demande_notes", "info_filiere", "demande_inscription", "demande_bourse",
+    "demande_stage", "question_reglement", "demande_calendrier",
+    "demande_reclamation", "probleme_technique", "demande_rendez_vous",
+    "demande_conge", "demande_salaire", "demande_formation",
+    "demande_remboursement", "demande_info", "continuation", "inconnu",
+}
+
+# Intents where simple keywords are reliable enough — skip LLM for speed
+_TRIVIAL_INTENTS = {
+    "salutation":   ["bonjour", "salut", "hello", "coucou", "bonsoir", "مرحبا", "سلام", "اهلا", "السلام"],
+    "au_revoir":    ["au revoir", "bye", "goodbye", "à bientôt", "بالسلامة", "مع السلامة"],
+    "remerciement": ["merci", "thank you", "thanks", "شكرا", "يعيشك", "بارك الله"],
+}
+
+# ============================================
+# LLM INTENT CLASSIFIER PROMPT  (3 languages)
+# ============================================
+_CLASSIFIER_SYSTEM = """You are a multilingual intent classifier for FPST, a private university administrative chatbot.
+You understand French, English, Arabic (MSA and Tunisian Darija).
+
+Classify the user message into EXACTLY ONE of these intents:
+
+salutation          – greeting (hi, bonjour, مرحبا)
+au_revoir           – goodbye (bye, au revoir, بالسلامة)
+remerciement        – thanks (merci, thank you, شكرا)
+identite_bot        – what can you do? who are you?
+vie_campus          – clubs, library, cafeteria, sport, WiFi, parking
+demande_attestation_travail  – work certificate (for staff)
+demande_attestation_scolarite – school enrollment certificate
+demande_attestation_residence – residence / address certificate
+demande_attestation – any other certificate or document (generic)
+demande_releve_notes – official transcript / relevé de notes
+demande_emploi_temps – timetable, class schedule, planning
+demande_salle       – classroom / room availability
+demande_notes       – grades, exam results, GPA
+info_filiere        – programs, majors, bachelor/master degrees, courses
+demande_inscription – registration, enrollment, tuition fees
+demande_bourse      – scholarship, financial aid, tuition discount
+demande_stage       – internship, PFE, work placement, stage
+question_reglement  – rules, regulations, discipline, plagiarism, sanctions
+demande_calendrier  – academic calendar, exam dates, holidays, deadlines
+demande_reclamation – complaint, grievance
+probleme_technique  – technical issue, bug, login problem
+demande_rendez_vous – appointment, meeting request
+demande_conge       – leave request, absence
+demande_salaire     – salary, pay slip (staff only)
+demande_formation   – training, workshops, professional development
+demande_remboursement – refund, reimbursement
+demande_info        – general information request
+continuation        – short follow-up: yes, ok, more, sure, oui, نعم, details, and then?
+inconnu             – none of the above
+
+RULES:
+- Output ONLY the intent label (one word, lowercase, underscores). Nothing else.
+- Use the conversation history to resolve ambiguous follow-ups.
+- If the user says "yes" / "ok" / "more" after a topic discussion → continuation.
+- When uncertain between two intents, pick the more specific one.
+- CRITICAL: "documents", "papers", "dossier", "what do I need" after a topic discussion
+  → use the TOPIC intent (e.g. demande_stage), NOT demande_attestation.
+  demande_attestation is ONLY for explicit requests like "I need an attestation de scolarité"."""
+
+_CLASSIFIER_USER = """Conversation history (oldest → newest):
+{history}
+
+Current message: "{message}"
+Intent:"""
+
+def _fmt_history_short(history: list) -> str:
+    """Compact history for classifier prompt (keep it short to save tokens)."""
+    if not history:
+        return "(none)"
+    lines = []
+    for t in history[-6:]:   # last 3 exchanges
+        role = "User" if t.get("role") == "user" else "Bot"
+        content = (t.get("content") or "").strip()[:200]
+        lines.append(f"{role}: {content}")
+    return "\n".join(lines)
+
+def classify_intent_llm(message: str, language: str,
+                        conversation_history: list = None) -> str | None:
+    """Calls Groq (llama-3.1-8b-instant) to classify intent.
+    Returns a valid intent string or None if the call fails."""
+    if not _GROQ_API_KEY:
+        return None
+    try:
+        from groq import Groq as _Groq
+        client = _Groq(api_key=_GROQ_API_KEY, timeout=8)
+        history_text = _fmt_history_short(conversation_history or [])
+        user_prompt = _CLASSIFIER_USER.format(
+            history=history_text, message=message)
+        completion = client.chat.completions.create(
+            model=_CLASSIFIER_MODEL,
+            messages=[
+                {"role": "system", "content": _CLASSIFIER_SYSTEM},
+                {"role": "user",   "content": user_prompt},
+            ],
+            temperature=0.0,
+            max_tokens=20,
+        )
+        raw = completion.choices[0].message.content.strip().lower()
+        # Strip any accidental prefix/suffix the model might add
+        raw = raw.split()[0] if raw else ""
+        return raw if raw in _ALL_INTENTS else None
+    except Exception as e:
+        print(f"[WARN] LLM classifier failed: {e}")
+        return None
+
+def _trivial_keyword_intent(message_lower: str) -> str | None:
+    """Fast keyword check for the simplest, highest-confidence intents only."""
+    for intent, keywords in _TRIVIAL_INTENTS.items():
+        for kw in keywords:
+            if _keyword_matches(kw, message_lower):
+                return intent
+    return None
+
+def _keyword_matches(keyword: str, text: str) -> bool:
+    """Leading-boundary match: keyword must start at a word boundary but may have a suffix.
+    This prevents 'hi' matching 'internship' while still letting 'document' match 'documents'.
+    For multi-word phrases, plain substring match is fine."""
+    if ' ' in keyword:
+        return keyword in text
+    # (?<!\w) = no word char immediately before → keyword starts a word
+    return bool(re.search(r'(?<!\w)' + re.escape(keyword), text))
 
 nlp_fr = spacy.load("fr_core_news_sm")
 
@@ -23,10 +163,12 @@ INTENTIONS = {
     ],
 
     "demande_attestation": [
-        "attestation", "certificat", "document", "justificatif", "papier",
-        "certificate", "proof", "official document",
-        "شهادة", "وثيقة", "تصريح",
-        "نحب شهادة", "نحب وثيقة", "ورقة", "عطيني ورقة"
+        # Only explicit certificate terms — NOT generic "document" or "paper"
+        # which would falsely match contextual follow-ups like "what documents for that?"
+        "attestation", "certificat",
+        "certificate", "proof of enrollment",
+        "شهادة", "تصريح",
+        "نحب شهادة", "عطيني شهادة"
     ],
 
     "demande_attestation_travail": [
@@ -165,16 +307,21 @@ INTENTIONS = {
         "stage", "convention de stage", "offre de stage",
         "stage été", "stage pfe", "soutenance",
         "rapport de stage", "encadrant",
+        "internship", "intern", "placement", "work placement",
+        "interested in internship", "looking for internship",
         "تربص", "اتفاقية تربص", "عرض تربص",
         "نحب تربص", "وين نعمل تربص"
     ],
 
     "question_reglement": [
-        "règlement", "interdit", "sanction", "discipline",
+        "règlement", "reglement", "reglament", "interdit", "sanction", "discipline",
         "plagiat", "fraude", "exclusion", "triche",
-        "règlement intérieur", "code de conduite",
+        "règlement intérieur", "reglement interieur", "code de conduite",
+        "absences autorisees", "absence autorisee", "tenue vestimentaire",
+        "badge", "retard", "ponctualite", "conduite",
+        "regulations", "rules", "internal rules", "code of conduct",
         "قانون", "عقوبة", "غش", "طرد",
-        "شنو ممنوع", "قوانين الكلية"
+        "شنو ممنوع", "قوانين الكلية", "النظام الداخلي", "لائحة"
     ],
 
     "demande_calendrier": [
@@ -192,6 +339,22 @@ INTENTIONS = {
         "علاش", "كيفاش", "شنو", "قداش", "أشكون"
     ],
 
+    "continuation": [
+        # English
+        "yes", "yeah", "yep", "yup", "sure", "ok", "okay", "alright",
+        "more", "more details", "tell me more", "go ahead", "continue",
+        "please", "and then", "what else", "details", "elaborate",
+        "expand", "go on", "keep going",
+        # French
+        "oui", "ouais", "bien sûr", "d'accord", "ok", "allez",
+        "plus", "plus de détails", "dis-moi plus", "continue",
+        "et ensuite", "quoi d'autre", "détails", "développe",
+        # Arabic / Derja
+        "نعم", "أيوا", "آه", "صح", "بالتأكيد",
+        "أكثر", "أكمل", "تابع", "واصل", "بالتفصيل",
+        "أيه", "واصل", "زيد"
+    ],
+
     "remerciement": [
         "merci", "thank you", "je vous remercie", "parfait", "super",
         "excellent", "génial", "top", "bravo", "c'est bon",
@@ -206,15 +369,62 @@ INTENTIONS = {
         "goodbye", "see you", "take care", "good night", "see you later",
         "مع السلامة", "وداعا", "إلى اللقاء",
         "بالسلامة", "يسلمك", "نشوفك", "تصبح على خير"
+    ],
+
+    "vie_campus": [
+        # French
+        "club", "clubs", "association", "activité", "activités", "extra-scolaire",
+        "vie étudiante", "vie campus", "vie universitaire",
+        "bibliothèque", "biblio", "livre", "livres",
+        "cafétéria", "cafeteria", "cafet", "restaurant",
+        "sport", "sports", "salle de sport", "football", "basket",
+        "hackathon", "coding", "codefpst", "entrepreneuriat",
+        "wifi", "parking", "parking faculté",
+        "club informatique", "club culture", "club sport",
+        # English
+        "campus life", "student life", "student club", "student clubs",
+        "library", "books", "cafeteria", "canteen",
+        "sport hall", "sports hall", "extracurricular",
+        "wifi campus", "campus wifi", "campus parking",
+        "student activities", "associations",
+        # Arabic
+        "نادي", "نوادي", "جمعية", "جمعيات", "أنشطة طلابية",
+        "مكتبة", "كتب", "كافيتيريا", "مطعم",
+        "رياضة", "ملعب", "واي فاي", "انترنت",
+        "حياة الحرم الجامعي", "هاكاتون",
+        "نادي الكود", "ناد", "الحياة الجامعية"
+    ],
+
+    "identite_bot": [
+        # French
+        "tu fais quoi", "que fais-tu", "que peux-tu faire", "tu peux faire quoi",
+        "qui es-tu", "qui es tu", "qui êtes-vous", "tu es quoi",
+        "c'est quoi fpst smartdesk", "c'est quoi fasto", "c'est qui",
+        "tu es un robot", "tu es une ia", "tu es intelligent",
+        "présente-toi", "presente toi", "parle-moi de toi",
+        "tes capacités", "tes fonctionnalités", "ce que tu sais faire",
+        # English
+        "what do you do", "what can you do", "what are you",
+        "who are you", "what is your purpose", "tell me about yourself",
+        "what are your capabilities", "how can you help", "how can you help me",
+        "what kind of assistant", "are you a bot", "are you ai",
+        "are you an ai", "are you intelligent", "introduce yourself",
+        "what do u do", "what r u", "who r u", "whos this",
+        "what is fpst smartdesk", "what is this chatbot",
+        # Arabic
+        "شنو تعمل", "شنو تقدر تعمل", "أشكون أنت", "من أنت",
+        "اشكون أنت", "أنت روبو", "أنت ذكاء اصطناعي",
+        "عرّف بنفسك", "عرف بنفسك", "قداش تقدر تعمل",
+        "ماذا تفعل", "ما هي قدراتك", "ماذا تعرف"
     ]
 }
 
 # ============================================
-# RÉPONSES BILINGUES — PERSONNALITÉ FASTO
+# RÉPONSES BILINGUES — PERSONNALITÉ FPST SmartDesk
 # ============================================
 REPONSES = {
     "fr": {
-        "salutation": "Bonjour ! 👋 Je suis **FASTO**, votre assistant IA de la Faculté FPST. Je suis là pour vous aider 24h/24 ! 💡\n\nVoici ce que je peux faire pour vous :\n📄 Générer des documents administratifs\n📅 Consulter votre emploi du temps\n🎓 Informations sur les filières\n📝 Aide à l'inscription\n\nComment puis-je vous aider ?",
+        "salutation": "Bonjour ! 👋 Je suis **FPST SmartDesk**, votre assistant IA de la Faculté FPST. Je suis là pour vous aider 24h/24 ! 💡\n\nVoici ce que je peux faire pour vous :\n📄 Générer des documents administratifs\n📅 Consulter votre emploi du temps\n🎓 Informations sur les filières\n📝 Aide à l'inscription\n\nComment puis-je vous aider ?",
 
         "demande_attestation": "📄 Je peux vous générer une attestation ! Quel type souhaitez-vous ?\n\n• **Attestation de scolarité** — Prouve que vous êtes inscrit\n• **Attestation de travail** — Pour le personnel\n• **Attestation de résidence** — Certificat de domicile\n\nDites-moi le type et je génère le document automatiquement ✨",
 
@@ -258,16 +468,22 @@ REPONSES = {
 
         "demande_calendrier": "📅 **Calendrier académique 2024-2025** :\n\n🔵 **Semestre 1** : 15 Sept — 18 Janvier\n🟢 **Semestre 2** : 10 Février — 14 Juin\n\n🎄 Vacances hiver : 22 Déc — 5 Jan\n🌸 Vacances printemps : 22-29 Mars\n☀️ Vacances été : Juillet-Août\n\n📝 Dates clés :\n• Examens S1 : 6-18 Janvier\n• Examens S2 : 2-14 Juin\n• Soutenances PFE : 1-15 Juin\n• Remise diplômes : 5 Octobre",
 
-        "demande_info": "💡 Je suis **FASTO**, votre assistant IA ! Posez-moi votre question !\n\nJe peux vous aider avec :\n📄 Documents | 📅 Planning | 🎓 Filières | 📝 Inscription\n💰 Bourses | 💼 Stages | 📜 Règlement | 🔧 Support\n\nDites-moi de quoi avez-vous besoin ! 😊",
+        "demande_info": "💡 Je suis **FPST SmartDesk**, votre assistant IA ! Posez-moi votre question !\n\nJe peux vous aider avec :\n📄 Documents | 📅 Planning | 🎓 Filières | 📝 Inscription\n💰 Bourses | 💼 Stages | 📜 Règlement | 🔧 Support\n\nDites-moi de quoi avez-vous besoin ! 😊",
 
         "remerciement": "Avec plaisir ! 😊 Je suis là pour vous 24h/24 !\n\nN'hésitez pas à revenir si vous avez d'autres questions. Bonne continuation ! 🎓✨",
 
-        "au_revoir": "Au revoir ! 👋 Bonne continuation dans vos études !\n\n📞 En cas de besoin urgent :\n📧 secretariat@fpst.tn | ☎️ +216 71 000 000\n\nÀ bientôt sur FASTO ! 🤖✨",
+        "au_revoir": "Au revoir ! 👋 Bonne continuation dans vos études !\n\n📞 En cas de besoin urgent :\n📧 secretariat@fpst.tn | ☎️ +216 71 000 000\n\nÀ bientôt sur FPST SmartDesk ! 🤖✨",
 
-        "inconnu": "🤔 Je n'ai pas bien compris votre demande, mais pas de panique !\n\nEssayez l'une de ces formulations :\n• \"Attestation de scolarité\" pour un document\n• \"Emploi du temps\" pour votre planning\n• \"Filières\" pour les programmes\n• \"Inscription\" pour les démarches\n\nOu posez simplement votre question et je ferai de mon mieux ! 💪"
+        "vie_campus": "🏫 **Vie sur le campus FPST** :\n\n🎓 **Clubs étudiants** :\n• 💻 **CodeFPST** — Club informatique & coding\n• 🚀 **Club Entrepreneuriat & Innovation**\n• 🎭 **Club Culture & Arts**\n• ⚽ **Club Sports**\n• 🏆 Hackathons et portes ouvertes réguliers\n\n📚 **Bibliothèque** : 10 000+ références | Lun-Ven 08h-19h\n🍽️ **Cafétéria** : Bât. B, RDC | 08h-17h\n🏋️ **Salle de sport** : Mar & Jeu 17h-20h (étudiants inscrits)\n📶 **WiFi** : Couverture totale du campus (identifiants au Bureau IT 304)\n🚗 **Parking** : Gratuit pour les étudiants | 07h30-20h\n\n💬 Tu veux t'inscrire à un club ? Contacte le Bureau de la Vie Étudiante : **vie.etudiante@fpst.tn** 😊",
+
+        "identite_bot": "🤖 Je suis **FPST SmartDesk**, l'assistant IA officiel de la Faculté Privée des Sciences et Technologies (FPST) !\n\n🎯 **Ce que je sais faire :**\n📄 Générer des documents administratifs (attestations, relevés)\n📅 Consulter et gérer les emplois du temps\n🎓 Informer sur les filières, programmes et matières\n📝 Guider les démarches d'inscription et de réinscription\n💰 Renseigner sur les bourses et aides financières\n💼 Aider avec les stages et le PFE\n📜 Expliquer le règlement intérieur\n🔧 Résoudre les problèmes techniques\n\n💬 Posez-moi n'importe quelle question sur la faculté — je suis là 24h/24 ! 😊",
+
+        "inconnu": "🤔 Je n'ai pas bien compris votre demande, mais pas de panique !\n\nEssayez l'une de ces formulations :\n• \"Attestation de scolarité\" pour un document\n• \"Emploi du temps\" pour votre planning\n• \"Filières\" pour les programmes\n• \"Inscription\" pour les démarches\n\nOu posez simplement votre question et je ferai de mon mieux ! 💪",
+
+        "continuation": "💬 Pouvez-vous préciser un peu plus ce dont vous avez besoin ? Je veux m'assurer de vous donner la bonne information ! 😊"
     },
     "ar": {
-        "salutation": "مرحبا ! 👋 أنا **فاستو (FASTO)**، المساعد الذكي متاع كلية FPST.\n\nنقدر نعاونك في :\n📄 الوثائق الإدارية\n📅 جدول الحصص\n🎓 معلومات التخصصات\n📝 التسجيل\n\nقلّي شنو تحب ؟ 😊",
+        "salutation": "مرحبا ! 👋 أنا **فاستو (FPST SmartDesk)**، المساعد الذكي متاع كلية FPST.\n\nنقدر نعاونك في :\n📄 الوثائق الإدارية\n📅 جدول الحصص\n🎓 معلومات التخصصات\n📝 التسجيل\n\nقلّي شنو تحب ؟ 😊",
 
         "demande_attestation": "📄 نقدر نعملك شهادة ! شنو تحب بالضبط ؟\n\n• **شهادة دراسة** — تثبت إنك مسجل\n• **شهادة عمل** — لزمت عمل\n• **شهادة إقامة** — وثيقة عنوان\n\nقلي النوع ونعملها تو ✨",
 
@@ -317,14 +533,20 @@ REPONSES = {
 
         "au_revoir": "بالسلامة ! 👋 بالتوفيق في القراية !\n\n📧 secretariat@fpst.tn | ☎️ +216 71 000 000\n\nنشوفك مرة أخرى ! 🤖✨",
 
-        "inconnu": "🤔 ما فهمتش مليح، أما ما تخافش !\n\nجرّب تقول :\n• \"شهادة\" باش نعملك وثيقة\n• \"جدول\" باش تشوف الحصص\n• \"تخصص\" باش تعرف البرامج\n• \"تسجيل\" باش تعرف الإجراءات\n\nأو اطرح سؤالك ونحاول نجاوبك ! 💪"
+        "vie_campus": "🏫 **الحياة في حرم FPST** :\n\n🎓 **النوادي الطلابية** :\n• 💻 **CodeFPST** — نادي المعلوماتية والبرمجة\n• 🚀 **نادي ريادة الأعمال والابتكار**\n• 🎭 **نادي الثقافة والفنون**\n• ⚽ **النادي الرياضي**\n• 🏆 هاكاتونات وأيام مفتوحة منتظمة\n\n📚 **المكتبة** : أكثر من 10,000 مرجع | الاثنين-الجمعة 08h-19h\n🍽️ **الكافيتيريا** : بناية ب، الطابق الأرضي | 08h-17h\n🏋️ **القاعة الرياضية** : الثلاثاء والخميس 17h-20h\n📶 **WiFi** : تغطية كاملة للحرم الجامعي\n🚗 **مواقف السيارات** : مجانية للطلبة | 07h30-20h\n\n💬 تحب تنضم لنادي؟ تواصل مع مكتب الحياة الطلابية: **vie.etudiante@fpst.tn** 😊",
+
+        "identite_bot": "🤖 أنا **FPST SmartDesk**، المساعد الذكي الرسمي لكلية العلوم والتكنولوجيا الخاصة (FPST) !\n\n🎯 **شنو نقدر نعمل :**\n📄 نعمل وثائق إدارية (شهادات، كشوف نقاط)\n📅 نعرضلك جدول الحصص والبرنامج\n🎓 نعطيك معلومات على التخصصات والمواد\n📝 نرشدك في إجراءات التسجيل\n💰 نعلمك على المنح والمساعدات المالية\n💼 نساعدك في التربصات ومشروع التخرج\n📜 نشرحلك القانون الداخلي\n🔧 نحل معاك المشاكل التقنية\n\n💬 اسألني أي سؤال على الكلية — أنا هنا 24/24 ! 😊",
+
+        "inconnu": "🤔 ما فهمتش مليح، أما ما تخافش !\n\nجرّب تقول :\n• \"شهادة\" باش نعملك وثيقة\n• \"جدول\" باش تشوف الحصص\n• \"تخصص\" باش تعرف البرامج\n• \"تسجيل\" باش تعرف الإجراءات\n\nأو اطرح سؤالك ونحاول نجاوبك ! 💪",
+
+        "continuation": "💬 قلّي أكثر شنو تحب بالضبط ؟ حتى نعطيك الجواب الصح ! 😊"
     },
 
     # ═══════════════════════════════════════════════
     # ENGLISH
     # ═══════════════════════════════════════════════
     "en": {
-        "salutation": "Hello! 👋 I'm **FASTO**, the AI assistant for FPST Faculty. I'm here to help you 24/7! 💡\n\nHere's what I can do:\n📄 Generate administrative documents\n📅 Check your timetable\n🎓 Program information\n📝 Registration help\n\nHow can I assist you?",
+        "salutation": "Hello! 👋 I'm **FPST SmartDesk**, the AI assistant for FPST Faculty. I'm here to help you 24/7! 💡\n\nHere's what I can do:\n📄 Generate administrative documents\n📅 Check your timetable\n🎓 Program information\n📝 Registration help\n\nHow can I assist you?",
 
         "demande_attestation": "📄 I can generate a certificate for you! Which type do you need?\n\n• **School certificate** — Proves your enrollment\n• **Work certificate** — For staff\n• **Residence certificate** — Address proof\n\nTell me the type and I'll generate it instantly ✨",
 
@@ -368,15 +590,29 @@ REPONSES = {
 
         "demande_calendrier": "📅 **Academic Calendar 2024-2025**:\n\n🔵 **Semester 1**: Sept 15 — Jan 18\n🟢 **Semester 2**: Feb 10 — Jun 14\n\n🎄 Winter break: Dec 22 — Jan 5\n🌸 Spring break: Mar 22-29\n☀️ Summer break: July-August\n\n📝 Key dates:\n• S1 Exams: Jan 6-18\n• S2 Exams: Jun 2-14\n• PFE Defenses: Jun 1-15\n• Graduation: Oct 5",
 
-        "demande_info": "💡 I'm **FASTO**, your AI assistant! Ask me anything!\n\nI can help with:\n📄 Documents | 📅 Schedule | 🎓 Programs | 📝 Registration\n💰 Scholarships | 💼 Internships | 📜 Rules | 🔧 Support\n\nWhat do you need? 😊",
+        "demande_info": "💡 I'm **FPST SmartDesk**, your AI assistant! Ask me anything!\n\nI can help with:\n📄 Documents | 📅 Schedule | 🎓 Programs | 📝 Registration\n💰 Scholarships | 💼 Internships | 📜 Rules | 🔧 Support\n\nWhat do you need? 😊",
 
         "remerciement": "You're welcome! 😊 I'm here for you 24/7!\n\nDon't hesitate to come back if you have more questions. Good luck! 🎓✨",
 
-        "au_revoir": "Goodbye! 👋 Best of luck with your studies!\n\n📞 In case of emergency:\n📧 secretariat@fpst.tn | ☎️ +216 71 000 000\n\nSee you soon on FASTO! 🤖✨",
+        "au_revoir": "Goodbye! 👋 Best of luck with your studies!\n\n📞 In case of emergency:\n📧 secretariat@fpst.tn | ☎️ +216 71 000 000\n\nSee you soon on FPST SmartDesk! 🤖✨",
 
-        "inconnu": "🤔 I didn't quite understand your request, but no worries!\n\nTry one of these:\n• \"Certificate\" for a document\n• \"Timetable\" for your schedule\n• \"Programs\" for available majors\n• \"Registration\" for enrollment steps\n\nOr just ask your question and I'll do my best! 💪"
+        "vie_campus": "🏫 **Campus Life at FPST** :\n\n🎓 **Student Clubs** :\n• 💻 **CodeFPST** — Coding & Computer Science Club\n• 🚀 **Entrepreneurship & Innovation Club**\n• 🎭 **Culture & Arts Club**\n• ⚽ **Sports Club**\n• 🏆 Regular Hackathons & Open Days\n\n📚 **Library** : 10,000+ references | Mon-Fri 08:00-19:00\n🍽️ **Cafeteria** : Building B, Ground Floor | 08:00-17:00\n🏋️ **Sports Hall** : Tuesdays & Thursdays 17:00-20:00 (registered students)\n📶 **WiFi** : Full campus coverage (credentials at IT Office 304)\n🚗 **Parking** : Free for students | 07:30-20:00\n\n💬 Want to join a club? Contact Student Life: **vie.etudiante@fpst.tn** 😊",
+
+        "identite_bot": "🤖 I'm **FPST SmartDesk**, the official AI assistant for the Private Faculty of Sciences and Technologies (FPST)!\n\n🎯 **Here's what I can do for you:**\n📄 Generate administrative documents (certificates, transcripts)\n📅 Check and manage timetables\n🎓 Provide info on programs, courses, and curricula\n📝 Guide you through registration and re-enrollment\n💰 Inform you about scholarships and financial aid\n💼 Help with internships and final year projects\n📜 Explain internal rules and regulations\n🔧 Assist with technical issues\n\n💬 Ask me anything about the faculty — I'm available 24/7! 😊",
+
+        "inconnu": "🤔 I didn't quite understand your request, but no worries!\n\nTry one of these:\n• \"Certificate\" for a document\n• \"Timetable\" for your schedule\n• \"Programs\" for available majors\n• \"Registration\" for enrollment steps\n\nOr just ask your question and I'll do my best! 💪",
+
+        "continuation": "💬 Could you tell me a bit more about what you need? I want to make sure I give you the right information! 😊"
     }
 }
+
+# ============================================
+# NORMALISER LE TEXTE (supprimer accents)
+# ============================================
+def normalize_text(text: str) -> str:
+    """Supprime les accents pour comparaison insensible aux accents."""
+    nfkd = unicodedata.normalize('NFKD', text)
+    return ''.join(c for c in nfkd if not unicodedata.combining(c)).lower()
 
 # ============================================
 # NETTOYER LE TEXTE ARABE
@@ -409,6 +645,7 @@ def detect_language(message: str) -> str:
 # ============================================
 def detect_intention(message: str) -> str:
     message_lower = message.lower()
+    message_normalized = normalize_text(message)  # accent-insensitive version
 
     priority_order = [
         "demande_attestation_travail",
@@ -432,6 +669,9 @@ def detect_intention(message: str) -> str:
         "probleme_technique",
         "demande_rendez_vous",
         "demande_conge",
+        "vie_campus",
+        "identite_bot",
+        "continuation",
         "demande_info",
         "remerciement",
         "au_revoir",
@@ -441,7 +681,7 @@ def detect_intention(message: str) -> str:
     for intention in priority_order:
         keywords = INTENTIONS.get(intention, [])
         for keyword in keywords:
-            if keyword in message_lower:
+            if _keyword_matches(keyword, message_lower) or _keyword_matches(normalize_text(keyword), message_normalized):
                 return intention
 
     return "inconnu"
@@ -459,30 +699,43 @@ def calculate_confidence(message: str, intention: str) -> float:
 # ============================================
 # FONCTION PRINCIPALE
 # ============================================
-def analyze_message(message: str, language: str = None) -> dict:
-
+def analyze_message(message: str, language: str = None,
+                    conversation_history: list = None) -> dict:
+    """
+    Hybrid intent classification pipeline:
+      1. Trivial keyword check  (O(1), ultra-fast for greetings/bye/thanks)
+      2. LLM classification     (Groq llama-3.1-8b-instant, context-aware)
+      3. Full keyword fallback  (always available even if Groq is down)
+    """
     if language and language in ['fr', 'en', 'ar']:
         detected_language = language
     else:
         detected_language = detect_language(message)
 
-    if detected_language == 'ar':
-        message_clean = clean_arabic(message)
-    else:
-        message_clean = message.lower()
+    message_clean = clean_arabic(message) if detected_language == 'ar' else message.lower()
 
-    intention = detect_intention(message_clean)
+    # ── Tier 1: trivial keyword check (no LLM cost for common greetings) ──
+    intention = _trivial_keyword_intent(message_clean)
+    classifier_used = "keyword_trivial"
+
+    # ── Tier 2: LLM classification (context-aware, handles follow-ups) ──
+    if intention is None:
+        intention = classify_intent_llm(message, detected_language, conversation_history)
+        if intention:
+            classifier_used = "llm"
+
+    # ── Tier 3: full keyword fallback ──
+    if intention is None:
+        intention = detect_intention(message_clean)
+        classifier_used = "keyword_full"
 
     entities = []
     if detected_language == 'fr':
         doc = nlp_fr(message)
-        entities = [
-            {"text": ent.text, "label": ent.label_}
-            for ent in doc.ents
-        ]
+        entities = [{"text": ent.text, "label": ent.label_} for ent in doc.ents]
 
     responses = REPONSES.get(detected_language, REPONSES['fr'])
-    response = responses.get(intention, responses['inconnu'])
+    response = responses.get(intention, responses.get('inconnu', ''))
 
     return {
         "message_original": message,
@@ -490,5 +743,6 @@ def analyze_message(message: str, language: str = None) -> dict:
         "intention": intention,
         "entities": entities,
         "response": response,
-        "confidence": calculate_confidence(message_clean, intention)
+        "confidence": calculate_confidence(message_clean, intention),
+        "classifier": classifier_used,
     }

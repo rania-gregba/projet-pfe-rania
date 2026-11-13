@@ -11,7 +11,7 @@
         </svg>
       </div>
       <div class="logo-text">
-        <span class="logo-title">FASTO</span>
+        <span class="logo-title">FPST SmartDesk</span>
         <span class="logo-sub">{{ text('title') }}</span>
       </div>
     </div>
@@ -169,6 +169,12 @@
           <svg *ngIf="!isDark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
           </svg>
+        </button>
+        <button class="back-topbar-btn" (click)="goBack()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+          Retour
         </button>
         <span class="admin-badge">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -370,6 +376,8 @@
                   <th>{{ t('register.username') }}</th>
                   <th>{{ t('register.email') }}</th>
                   <th>{{ text('identity_role') }}</th>
+                  <th>Filières</th>
+                  <th>Matières enseignées</th>
                   <th>{{ text('date') }}</th>
                   <th>{{ text('action') }}</th>
                 </tr>
@@ -388,6 +396,55 @@
                       {{ user.role === 'USER' || user.role === 'STUDENT' ? text('students') : user.role === 'PROFESSEUR' ? text('professors') : text('admins') }}
                     </span>
                   </td>
+                  <!-- Colonne Filières (prof only) -->
+                  <td>
+                    <ng-container *ngIf="user.role === 'PROFESSEUR'">
+                      <ng-container *ngIf="editingFilieresId === user.id; else showFil">
+                        <div class="filiere-picker">
+                          <label *ngFor="let f of filieres" class="filiere-check">
+                            <input type="checkbox" [checked]="isFiliereSelected(f.id)" (change)="toggleFiliere(f.id)" />
+                            <span>{{ f.code }}</span>
+                          </label>
+                          <div style="display:flex;gap:4px;margin-top:4px">
+                            <button class="btn-save-sm" (click)="saveFilieres(user.id)">✓ OK</button>
+                            <button class="btn-cancel-sm" (click)="cancelEditFilieres()">✕</button>
+                          </div>
+                        </div>
+                      </ng-container>
+                      <ng-template #showFil>
+                        <span class="spec-badge" (click)="startEditFilieres(user)" title="Cliquer pour assigner des filières">
+                          {{ getProfFiliereLabels(user) || '+ Assigner' }}
+                        </span>
+                      </ng-template>
+                    </ng-container>
+                    <span *ngIf="user.role !== 'PROFESSEUR'" class="td-muted">—</span>
+                  </td>
+                  <!-- Colonne Matières enseignées (prof only) -->
+                  <td>
+                    <ng-container *ngIf="user.role === 'PROFESSEUR'">
+                      <ng-container *ngIf="editingMatieresId === user.id; else showMat">
+                        <div class="filiere-picker" style="max-height:180px;overflow-y:auto;min-width:180px">
+                          <span *ngIf="getMatieresForProf(user).length === 0" style="font-size:11px;color:#94a3b8;padding:4px">
+                            Aucune matière (assignez d'abord une filière)
+                          </span>
+                          <label *ngFor="let m of getMatieresForProf(user)" class="filiere-check">
+                            <input type="checkbox" [checked]="isMatiereSelected(m.id)" (change)="toggleMatiere(m.id)" />
+                            <span title="{{ m.nom }}">{{ m.code }} – {{ m.nom }}</span>
+                          </label>
+                          <div style="display:flex;gap:4px;margin-top:4px">
+                            <button class="btn-save-sm" (click)="saveMatieres(user.id)">✓ OK</button>
+                            <button class="btn-cancel-sm" (click)="cancelEditMatieres()">✕</button>
+                          </div>
+                        </div>
+                      </ng-container>
+                      <ng-template #showMat>
+                        <span class="spec-badge" (click)="startEditMatieres(user)" title="Cliquer pour assigner des matières">
+                          {{ getProfMatiereLabels(user) || '+ Assigner' }}
+                        </span>
+                      </ng-template>
+                    </ng-container>
+                    <span *ngIf="user.role !== 'PROFESSEUR'" class="td-muted">—</span>
+                  </td>
                   <td class="td-muted">{{ user.createdAt | date:'dd/MM/yyyy' }}</td>
                   <td>
                     <button class="btn-danger-sm" (click)="deleteUser(user.id)">
@@ -400,7 +457,7 @@
                   </td>
                 </tr>
                 <tr *ngIf="users.length === 0">
-                  <td colspan="6" class="empty-row">{{ text('no_users') }}</td>
+                  <td colspan="8" class="empty-row">{{ text('no_users') }}</td>
                 </tr>
               </tbody>
             </table>
@@ -446,47 +503,186 @@
         </div>
       </div>
 
-      <!-- ======= NOTES ======= -->
+      <!-- ======= NOTES — IMPORT ======= -->
       <div *ngIf="activeTab === 'notes'" class="section-fade">
-        <div class="data-card">
-          <h2 class="card-title">{{ text('grades') }}</h2>
+
+        <!-- En-tête -->
+        <div class="notes-import-header">
+          <div>
+            <h2 class="ni-title">{{ text('grades') }}</h2>
+            <p class="ni-desc">{{ text('grades_desc') }}</p>
+          </div>
+        </div>
+
+        <!-- Zone d'import -->
+        <div class="ni-import-card">
+          <div class="ni-import-top">
+
+            <!-- Sélecteur de fichier -->
+            <label class="ni-file-label" for="notesFileInput">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              {{ importFileName || text('import_file') }}
+              <input id="notesFileInput" type="file" accept=".xlsx,.csv"
+                     (change)="onFileSelected($event)" style="display:none" />
+            </label>
+
+            <!-- Bouton importer -->
+            <button class="ni-import-btn" (click)="lancerImport()" [disabled]="isImporting">
+              <span *ngIf="!isImporting">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="8 17 12 21 16 17"/>
+                  <line x1="12" y1="12" x2="12" y2="21"/>
+                  <path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/>
+                </svg>
+                {{ text('import_btn') }}
+              </span>
+              <span *ngIf="isImporting" class="ni-spinner-wrap">
+                <span class="ni-spinner"></span> ...
+              </span>
+            </button>
+          </div>
+
+          <!-- Messages -->
+          <div class="ni-alert ni-alert-success" *ngIf="importSuccess && !importResult?.errors?.length">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            {{ importSuccess }}
+          </div>
+          <div class="ni-alert ni-alert-error" *ngIf="importError">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+            </svg>
+            {{ importError }}
+          </div>
+
+          <!-- Rapport d'import -->
+          <div class="ni-report" *ngIf="importResult">
+            <div class="ni-report-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              {{ importSuccess }}
+            </div>
+            <div class="ni-stats-row">
+              <div class="ni-stat-box nstat-blue">
+                <div class="nstat-val">{{ importResult.totalLignes }}</div>
+                <div class="nstat-lbl">{{ text('import_lines') }}</div>
+              </div>
+              <div class="ni-stat-box nstat-green">
+                <div class="nstat-val">{{ importResult.inserted }}</div>
+                <div class="nstat-lbl">{{ text('import_inserted') }}</div>
+              </div>
+              <div class="ni-stat-box nstat-purple">
+                <div class="nstat-val">{{ importResult.updated }}</div>
+                <div class="nstat-lbl">{{ text('import_updated') }}</div>
+              </div>
+              <div class="ni-stat-box nstat-amber">
+                <div class="nstat-val">{{ importResult.skipped }}</div>
+                <div class="nstat-lbl">{{ text('import_skipped') }}</div>
+              </div>
+            </div>
+            <!-- Erreurs ligne par ligne -->
+            <div class="ni-errors-list" *ngIf="importResult.errors?.length > 0">
+              <div class="ni-errors-title">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                {{ text('import_errors') }} ({{ importResult.errors.length }})
+              </div>
+              <ul class="ni-err-items">
+                <li *ngFor="let err of importResult.errors">{{ err }}</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Guide format -->
+          <div class="ni-format-guide">
+            <div class="ni-format-title">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+              </svg>
+              {{ text('file_format_title') }}
+            </div>
+            <p class="ni-format-desc">{{ text('file_format_desc') }}</p>
+            <div class="ni-cols-grid">
+              <div class="ni-col-item ni-col-required">{{ text('col_cin') }}</div>
+              <div class="ni-col-item">{{ text('col_matiere') }}</div>
+              <div class="ni-col-item">{{ text('col_type') }}</div>
+              <div class="ni-col-item ni-col-required">{{ text('col_note') }}</div>
+              <div class="ni-col-item">{{ text('col_moyenne') }}</div>
+              <div class="ni-col-item">{{ text('col_commentaire') }}</div>
+            </div>
+            <div class="ni-example-label">Exemple :</div>
+            <div class="ni-example-table">
+              <table>
+                <thead><tr><th>cin</th><th>nomMatiere</th><th>typeEvaluation</th><th>note</th><th>moyenne</th><th>commentaire</th></tr></thead>
+                <tbody>
+                  <tr><td>12345678</td><td>Algorithmique</td><td>Examen</td><td>15.5</td><td>14</td><td>Très bien</td></tr>
+                  <tr><td>12345678</td><td>Bases de données</td><td>DS</td><td>12</td><td>13.5</td><td></td></tr>
+                  <tr><td>87654321</td><td>Algorithmique</td><td>Examen</td><td>8.5</td><td>9</td><td></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tableau des notes importées -->
+        <div class="data-card" *ngIf="notes.length > 0">
+          <h2 class="card-title">{{ text('grades') }} ({{ notes.length }})</h2>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>ID</th>
+                  <th>#</th>
                   <th>{{ text('students') }}</th>
-                  <th>{{ text('manage_subjects') }}</th>
-                  <th>{{ text('professors') }}</th>
+                  <th>Matière</th>
                   <th>{{ text('evaluation') }}</th>
                   <th>{{ text('note20') }}</th>
+                  <th>Moyenne</th>
                   <th>{{ text('status') }}</th>
                   <th>{{ text('date') }}</th>
+                  <th>{{ text('action') }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr *ngFor="let note of notes">
                   <td class="td-muted">{{ note.id }}</td>
-                  <td>{{ note.etudiant?.firstName }} {{ note.etudiant?.lastName }}</td>
-                  <td>{{ note.matiere?.nom }}</td>
-                  <td>{{ note.professeur?.lastName }}</td>
+                  <td><strong>{{ note.etudiant?.firstName }} {{ note.etudiant?.lastName }}</strong><br><span class="td-muted" style="font-size:11px">CIN: {{ note.etudiant?.cin }}</span></td>
+                  <td>{{ note.nomMatiere || note.matiere?.nom || '—' }}</td>
                   <td class="td-muted">{{ note.typeEvaluation }}</td>
                   <td><strong class="td-note">{{ note.valeur }}</strong></td>
+                  <td class="td-muted">{{ note.moyenne ?? '—' }}</td>
                   <td>
                     <span class="badge" [ngClass]="note.valeur >= 10 ? 'badge-green' : 'badge-red'">
                       {{ note.valeur >= 10 ? text('passed') : text('retake') }}
                     </span>
                   </td>
                   <td class="td-muted">{{ note.dateSaisie | date:'dd/MM/yy' }}</td>
-                </tr>
-                <tr *ngIf="notes.length === 0">
-                  <td colspan="8" class="empty-row">{{ text('no_grades') }}</td>
+                  <td>
+                    <button class="btn-danger-sm" (click)="supprimerNote(note.id)" title="Supprimer">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
+                        <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+                      </svg>
+                    </button>
+                  </td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
+
+        <div class="data-card" *ngIf="notes.length === 0">
+          <div class="empty-row" style="padding:32px;text-align:center">{{ text('no_grades') }}</div>
+        </div>
+
       </div>
+
 
       <!-- ======= MESSAGES ======= -->
       <div *ngIf="activeTab === 'messages'" class="section-fade">
@@ -503,6 +699,7 @@
                   <th>{{ text('intent') }}</th>
                   <th>{{ text('lang') }}</th>
                   <th>{{ text('date') }}</th>
+                  <th>{{ text('action') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -514,9 +711,18 @@
                   <td><span class="badge badge-purple">{{ msg.intention }}</span></td>
                   <td class="td-muted">{{ msg.language }}</td>
                   <td class="td-muted">{{ msg.createdAt | date:'dd/MM/yy HH:mm' }}</td>
+                  <td>
+                    <button class="btn-danger-sm" (click)="deleteMessage(msg.id)">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>
+                        <path d="M9 6V4h6v2"/>
+                      </svg>
+                      {{ text('delete') }}
+                    </button>
+                  </td>
                 </tr>
                 <tr *ngIf="messages.length === 0">
-                  <td colspan="7" class="empty-row">{{ text('no_messages') }}</td>
+                  <td colspan="8" class="empty-row">{{ text('no_messages') }}</td>
                 </tr>
               </tbody>
             </table>
@@ -560,7 +766,7 @@
         </div>
       </div>
 
-      <!-- ======= CHAT FASTO ======= -->
+      <!-- ======= CHAT FPST SmartDesk ======= -->
       <div *ngIf="activeTab === 'chat'" class="section-fade chat-section">
         <app-chat></app-chat>
       </div>

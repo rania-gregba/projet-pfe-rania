@@ -35,6 +35,8 @@ target/
 .idea/
 *.iml
 
+backend/reset_data.sql
+
 ######################################
 # 🔹 OS Files
 ######################################
@@ -59,3 +61,15 @@ coverage/
 # 🔹 Docker (si tu l'utilises plus tard)
 ######################################
 docker-compose.override.yml
+
+
+######################################
+# Documents personnels
+######################################
+backend/documents/
+
+######################################
+# Fichiers temporaires Java
+######################################
+*.tmp
+*.tmp.*

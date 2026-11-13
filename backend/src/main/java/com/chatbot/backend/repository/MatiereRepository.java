@@ -12,6 +12,7 @@ import java.util.Optional;
 @Repository
 public interface MatiereRepository extends JpaRepository<Matiere, Long> {
     Optional<Matiere> findByCode(String code);
+    Optional<Matiere> findByNom(String nom);
     Boolean existsByCode(String code);
 
     // Legacy: find by single filiere_id column

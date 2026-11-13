@@ -1,5 +1,15 @@
 /* ─── REGISTER PAGE — Premium Split Layout ─── */
 
+.global-back-btn {
+  position: fixed; top: 14px; left: 14px; z-index: 100;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 600;
+  background: rgba(0,0,0,0.35); color: rgba(255,255,255,0.85);
+  border: 1px solid rgba(255,255,255,0.15); cursor: pointer;
+  backdrop-filter: blur(8px); transition: all 150ms ease;
+}
+.global-back-btn:hover { background: rgba(0,0,0,0.55); color: white; }
+
 .register-container {
   min-height: 100vh;
   width: 100vw;

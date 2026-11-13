@@ -10,7 +10,7 @@
             <path d="M6 12v5c3 3 9 3 12 0v-5"/>
           </svg>
         </div>
-        <span class="sidebar-logo-name">FASTO</span>
+        <span class="sidebar-logo-name">FPST SmartDesk</span>
       </div>
       <!-- User pill -->
       <div class="sidebar-user-pill">
@@ -83,6 +83,12 @@
   </aside>
 
   <main class="main-content">
+    <button class="page-back-btn" (click)="goBack()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M19 12H5M12 19l-7-7 7-7"/>
+      </svg>
+      Retour
+    </button>
     <div class="tab-content" *ngIf="activeTab === 'accueil'">
       <div class="welcome-banner">
         <div class="welcome-content">
@@ -190,10 +196,10 @@
             <thead>
               <tr>
                 <th>{{ text('subject') }}</th>
-                <th>{{ text('professor') }}</th>
                 <th>{{ text('type') }}</th>
                 <th>{{ text('date') }}</th>
                 <th class="th-center">{{ text('grade') }}</th>
+                <th class="th-center">Moyenne</th>
                 <th class="th-center">{{ text('status') }}</th>
                 <th>{{ text('comment') }}</th>
               </tr>
@@ -210,8 +216,7 @@
                 </td>
               </tr>
               <tr *ngFor="let n of mesNotes" class="ntable-row">
-                <td class="ntd-subject">{{ n.matiere?.nom }}</td>
-                <td class="ntd-muted">{{ n.professeur?.firstName }} {{ n.professeur?.lastName }}</td>
+                <td class="ntd-subject">{{ n.nomMatiere || n.matiere?.nom || '—' }}</td>
                 <td>
                   <span class="n-type-badge" [ngClass]="{
                     'nbadge-ds':     n.typeEvaluation === 'DS',
@@ -225,6 +230,12 @@
                   <span class="n-grade" [class.n-pass]="n.valeur >= 10" [class.n-fail]="n.valeur < 10">
                     {{ n.valeur | number:'1.2-2' }}<span class="n-denom">/20</span>
                   </span>
+                </td>
+                <td class="th-center">
+                  <span class="n-grade" *ngIf="n.moyenne !== null && n.moyenne !== undefined" [class.n-pass]="n.moyenne >= 10" [class.n-fail]="n.moyenne < 10">
+                    {{ n.moyenne | number:'1.2-2' }}<span class="n-denom">/20</span>
+                  </span>
+                  <span *ngIf="n.moyenne === null || n.moyenne === undefined" class="ntd-muted">—</span>
                 </td>
                 <td class="th-center">
                   <span class="n-status-badge" [class.n-validated]="n.valeur >= 10" [class.n-retake]="n.valeur < 10">

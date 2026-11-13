@@ -35,6 +35,7 @@ public class DocumentService {
 
     private final DocumentRepository documentRepository;
     private final UserRepository userRepository;
+    private final com.chatbot.backend.repository.NoteRepository noteRepository;
 
     private final String UPLOAD_DIR = "documents/";
 
@@ -402,7 +403,9 @@ public class DocumentService {
         String studentId   = coalesce(user.getStudentId(), "");
         String fieldOfStudy = coalesce(user.getFieldOfStudy(), get(info, "filiere", "filière/niveau"));
         String level       = coalesce(user.getAcademicLevel(), "");
-        String acYear      = coalesce(get(info, "annee universitaire", "année universitaire"), "2024/2025");
+        String acYear      = coalesce(get(info, "annee universitaire", "année universitaire"), "2025/2026");
+        boolean isProf     = user.getRole() == User.Role.PROFESSEUR;
+        String idLabel     = isProf ? "N° Matricule" : "N° Étudiant";
 
         return switch (documentType) {
 
@@ -518,23 +521,35 @@ public class DocumentService {
 
             // ── RELEVÉ DE NOTES ───────────────────────────────────────────
             case "demande_releve_notes" -> {
-                String reason = get(info, "informations supplementaires", "objet");
                 StringBuilder sb = new StringBuilder();
-                sb.append("Je soussigné(e),\n\n");
+                sb.append("RELEVÉ DE NOTES OFFICIEL\n");
+                sb.append("Année universitaire : ").append(acYear).append("\n\n");
                 sb.append("Nom & Prénom    : ").append(fullName.toUpperCase()).append("\n");
-                if (!studentId.isEmpty()) sb.append("N° Étudiant     : ").append(studentId).append("\n");
+                if (!studentId.isEmpty()) sb.append(idLabel).append("        : ").append(studentId).append("\n");
                 if (!fieldOfStudy.isEmpty()) sb.append("Filière          : ").append(fieldOfStudy);
                 if (!level.isEmpty()) sb.append(" – ").append(level);
                 sb.append("\n");
-                sb.append("Année Univ.     : ").append(acYear).append("\n");
                 if (!cin.isEmpty()) sb.append("CIN              : ").append(cin).append("\n");
-                if (!email.isEmpty()) sb.append("Email            : ").append(email).append("\n\n");
-                sb.append("sollicite respectueusement auprès de Monsieur / Madame le(la) Directeur(rice) des Études de la FPST, ");
-                sb.append("la délivrance d'un relevé de notes officiel pour l'année universitaire ").append(acYear).append(".\n\n");
-                sb.append("Ce document m'est nécessaire pour : ");
-                sb.append(reason.isEmpty() ? "usage administratif personnel" : reason).append(".\n\n");
-                sb.append("Dans l'attente d'une suite favorable à ma demande, je vous prie d'agréer, ");
-                sb.append("Monsieur / Madame le(la) Directeur(rice), l'expression de mes respectueuses salutations.");
+                if (!email.isEmpty()) sb.append("Email            : ").append(email).append("\n");
+                sb.append("\n").append("─".repeat(60)).append("\n");
+                sb.append(String.format("%-35s %-12s %-8s\n", "MATIÈRE", "ÉVALUATION", "NOTE/20"));
+                sb.append("─".repeat(60)).append("\n");
+                java.util.List<com.chatbot.backend.model.Note> notes = noteRepository.findByEtudiantId(user.getId());
+                if (notes.isEmpty()) {
+                    sb.append("Aucune note enregistrée pour cet étudiant.\n");
+                } else {
+                    double total = 0;
+                    for (com.chatbot.backend.model.Note n : notes) {
+                        String nom = n.getMatiere() != null ? n.getMatiere().getNom() : "—";
+                        if (nom.length() > 33) nom = nom.substring(0, 30) + "...";
+                        sb.append(String.format("%-35s %-12s %.2f\n", nom, n.getTypeEvaluation(), n.getValeur()));
+                        total += n.getValeur();
+                    }
+                    sb.append("─".repeat(60)).append("\n");
+                    sb.append(String.format("%-35s %-12s %.2f\n", "MOYENNE GÉNÉRALE", "", total / notes.size()));
+                }
+                sb.append("─".repeat(60)).append("\n\n");
+                sb.append("Ce document est délivré à l'intéressé(e) sur sa demande, pour servir et valoir ce que de droit.");
                 yield sb.toString();
             }
 
@@ -572,7 +587,7 @@ public class DocumentService {
                 String extra     = get(info, "informations supplementaires");
                 StringBuilder sb = new StringBuilder();
                 sb.append(fullName.toUpperCase()).append("\n");
-                if (!studentId.isEmpty()) sb.append("N° Étudiant : ").append(studentId).append("\n");
+                if (!studentId.isEmpty()) sb.append(idLabel).append(" : ").append(studentId).append("\n");
                 if (!email.isEmpty())     sb.append("Email : ").append(email).append("\n");
                 if (!phone.isEmpty())     sb.append("Tél   : ").append(phone).append("\n");
                 sb.append("\nÀ : ").append(recipient.isEmpty() ? "Monsieur/Madame le(la) Directeur(rice)" : recipient).append("\n");
@@ -580,10 +595,10 @@ public class DocumentService {
                 if (!object.isEmpty()) sb.append("Objet : ").append(object).append("\n\n");
                 sb.append("Monsieur / Madame,\n\n");
                 sb.append("Je soussigné(e) ").append(fullName);
-                if (!studentId.isEmpty())   sb.append(", N° Étudiant : ").append(studentId);
-                if (!fieldOfStudy.isEmpty()) sb.append(", inscrit(e) en ").append(fieldOfStudy);
+                if (!studentId.isEmpty())    sb.append(", ").append(idLabel).append(" : ").append(studentId);
+                if (!fieldOfStudy.isEmpty()) sb.append(isProf ? ", enseignant(e) en " : ", inscrit(e) en ").append(fieldOfStudy);
                 if (!level.isEmpty())        sb.append(" – ").append(level);
-                sb.append(",\nai l'honneur de solliciter auprès de vous ");
+                sb.append(",\nj'ai l'honneur de solliciter auprès de vous ");
                 sb.append(object.isEmpty() ? "la demande ci-décrite" : object).append(".\n\n");
                 if (!extra.isEmpty()) sb.append("Détails supplémentaires : ").append(extra).append("\n\n");
                 sb.append("Vous trouverez ci-joint les pièces justificatives nécessaires. ");
@@ -595,10 +610,10 @@ public class DocumentService {
 
             // ── LETTRE DE RÉCLAMATION ─────────────────────────────────────
             case "lettre_reclamation" -> {
-                String complaint = get(info, "informations supplementaires");
+                String complaint = coalesce(get(info, "description probleme", "description du probleme"), get(info, "informations supplementaires"));
                 StringBuilder sb = new StringBuilder();
                 sb.append(fullName.toUpperCase()).append("\n");
-                if (!studentId.isEmpty()) sb.append("N° Étudiant : ").append(studentId).append("\n");
+                if (!studentId.isEmpty()) sb.append(idLabel).append(" : ").append(studentId).append("\n");
                 if (!email.isEmpty())     sb.append("Email : ").append(email).append("\n");
                 sb.append("\nÀ Monsieur/Madame le(la) Directeur(rice)\n");
                 sb.append("Faculté Privée des Sciences et Technologies – FPST\n\n");
@@ -661,20 +676,20 @@ public class DocumentService {
                 String leaveType  = get(info, "type conge", "type congé");
                 String leaveStart = get(info, "du");
                 String leaveEnd   = get(info, "au");
-                String reason     = get(info, "informations supplementaires");
+                String reason     = coalesce(get(info, "motif"), get(info, "informations supplementaires"));
                 StringBuilder sb = new StringBuilder();
                 sb.append("Je soussigné(e),\n\n");
                 sb.append("Nom & Prénom    : ").append(fullName.toUpperCase()).append("\n");
-                if (!studentId.isEmpty())    sb.append("N° Étudiant     : ").append(studentId).append("\n");
-                if (!fieldOfStudy.isEmpty()) sb.append("Filière          : ").append(fieldOfStudy).append("\n");
+                if (!studentId.isEmpty())    sb.append(idLabel).append("     : ").append(studentId).append("\n");
+                if (!fieldOfStudy.isEmpty()) sb.append(isProf ? "Département      : " : "Filière          : ").append(fieldOfStudy).append("\n");
                 if (!level.isEmpty())        sb.append("Niveau           : ").append(level).append("\n");
                 if (!email.isEmpty())        sb.append("Email            : ").append(email).append("\n\n");
-                sb.append("ai l'honneur de solliciter un congé");
+                sb.append("j'ai l'honneur de solliciter un congé");
                 if (!leaveType.isEmpty())  sb.append(" de type : ").append(leaveType);
                 if (!leaveStart.isEmpty()) sb.append(",\ndu ").append(leaveStart);
                 if (!leaveEnd.isEmpty())   sb.append(" au ").append(leaveEnd);
                 sb.append(".\n\n");
-                sb.append("Motif : ").append(reason.isEmpty() ? "[Précisez le motif de la demande]" : reason).append("\n\n");
+                if (!reason.isEmpty()) sb.append("Motif : ").append(reason).append("\n\n");
                 sb.append("Dans l'attente d'une décision favorable, je vous prie d'agréer, ");
                 sb.append("Monsieur / Madame, l'expression de mes respectueuses salutations.\n\n");
                 sb.append(fullName);
@@ -717,11 +732,11 @@ public class DocumentService {
 
             // ── COPIE CONFORME ────────────────────────────────────────────
             case "copie_conforme" -> {
-                String originalDoc = get(info, "informations supplementaires", "objet");
+                String originalDoc = coalesce(get(info, "type de document", "type document"), get(info, "informations supplementaires", "objet"));
                 StringBuilder sb = new StringBuilder();
                 sb.append("Je soussigné(e), le Directeur de la Faculté Privée des Sciences et Technologies (FPST), ");
                 sb.append("certifie que la présente est une copie conforme à l'original du document suivant :\n\n");
-                sb.append("Document original : ").append(originalDoc.isEmpty() ? "[Type de document]" : originalDoc).append("\n");
+                sb.append("Document original : ").append(originalDoc.isEmpty() ? "[Type de document non précisé]" : originalDoc).append("\n");
                 sb.append("Appartenant à : Monsieur / Madame ").append(fullName.toUpperCase()).append("\n");
                 if (!cin.isEmpty()) sb.append("CIN : ").append(cin).append("\n");
                 sb.append("\n");

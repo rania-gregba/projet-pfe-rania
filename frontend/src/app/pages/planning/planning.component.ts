@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PlanningService } from '../../services/planning.service';
@@ -59,6 +59,7 @@ export class PlanningComponent implements OnInit {
     private matiereService: MatiereService,
     private salleService: SalleService,
     private languageService: LanguageService,
+    private location: Location,
     private router: Router
   ) {
     this.languageService.currentLang$.subscribe(lang => {
@@ -319,7 +320,11 @@ export class PlanningComponent implements OnInit {
         if (this.filieres.length > 0) {
           if (this.role === 'USER') {
             const profile = this.authService.getStoredProfile();
-            const maFiliere = this.filieres.find(f => f.nom === profile?.fieldOfStudy);
+            const field = (profile?.fieldOfStudy || '').trim().toLowerCase();
+            // Comparaison insensible à la casse et aux espaces
+            const maFiliere = this.filieres.find(
+              (f: any) => (f.nom || '').trim().toLowerCase() === field
+            );
             this.selectedFiliereId = maFiliere ? maFiliere.id : this.filieres[0].id;
           } else {
             this.selectedFiliereId = this.filieres[0].id;
@@ -384,6 +389,7 @@ export class PlanningComponent implements OnInit {
     }
   }
 
+  goBack() { this.location.back(); }
   goToChat() { this.router.navigate(['/chat']); }
   goToAdmin() { this.router.navigate(['/admin']); }
   logout() { this.authService.logout(); this.router.navigate(['/login']); }

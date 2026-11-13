@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
@@ -79,7 +79,8 @@ export class RegisterComponent {
     private authService:    AuthService,
     private router:         Router,
     private languageService: LanguageService,
-    private themeService:   ThemeService
+    private themeService:   ThemeService,
+    private location:       Location
   ) {
     this.languageService.currentLang$.subscribe(lang => { this.currentLang = lang; });
   }
@@ -101,6 +102,7 @@ export class RegisterComponent {
   }
   hasCycle(c: string): boolean { return this.cyclesConcernes.includes(c); }
 
+  goBack() { this.location.back(); }
   goToLogin() { this.router.navigate(['/login']); }
 
   selectRole(role: string) {

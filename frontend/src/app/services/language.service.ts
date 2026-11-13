@@ -86,7 +86,7 @@ export class LanguageService {
         'login.no_account': 'Pas encore membre ?',
         'login.register': 'Creer un compte',
         'login.or': 'OU',
-        'login.footer': '© 2026 Faculte des Sciences - Projet PFE FASTO',
+        'login.footer': '© 2026 Faculte des Sciences - Projet PFE FPST SmartDesk',
 
         'register.title': 'Creer un nouveau compte',
         'register.choose_role': 'Choisissez votre role',
@@ -125,7 +125,7 @@ export class LanguageService {
         'register.yes': 'Oui',
         'register.no': 'Non',
 
-        'chat.placeholder': 'Posez votre question a FASTO...',
+        'chat.placeholder': 'Posez votre question a FPST SmartDesk...',
         'chat.welcome_title': "Comment puis-je vous aider aujourd'hui ?",
         'chat.welcome_desc': 'Je peux vous aider pour les horaires, les documents administratifs et vos notes.',
         'chat.welcome': 'Bonjour ! Je suis votre assistant administratif intelligent.',
@@ -144,11 +144,11 @@ export class LanguageService {
         'chat.timetable': 'Emploi du temps',
         'chat.my_documents': 'Mes documents',
         'chat.recent': 'Recent',
-        'chat.assistant_title': 'Assistant FASTO',
+        'chat.assistant_title': 'Assistant FPST SmartDesk',
         'chat.assistant_subtitle': 'Assistant IA de la faculte',
         'chat.sources': 'Sources :',
         'chat.copy': 'Copier',
-        'chat.fasto_ai': 'FASTO AI',
+        'chat.fasto_ai': 'FPST SmartDesk AI',
 
         'suggestion.timetable': 'Mon emploi du temps',
         'suggestion.certificate': 'Attestation de scolarite',
@@ -206,7 +206,7 @@ export class LanguageService {
         'page.chat': 'Assistant IA',
         'page.login': 'Connexion',
         'page.register': 'Inscription',
-        'page.default': 'Portail FASTO'
+        'page.default': 'Portail FPST SmartDesk'
       },
       en: {
         'app.title': 'Administrative Assistant',
@@ -237,7 +237,7 @@ export class LanguageService {
         'login.no_account': 'Not a member yet?',
         'login.register': 'Create an account',
         'login.or': 'OR',
-        'login.footer': '© 2026 Faculty of Sciences - FASTO graduation project',
+        'login.footer': '© 2026 Faculty of Sciences - FPST SmartDesk graduation project',
 
         'register.title': 'Create a new account',
         'register.choose_role': 'Choose your role',
@@ -276,7 +276,7 @@ export class LanguageService {
         'register.yes': 'Yes',
         'register.no': 'No',
 
-        'chat.placeholder': 'Ask your question to FASTO...',
+        'chat.placeholder': 'Ask your question to FPST SmartDesk...',
         'chat.welcome_title': 'How can I help you today?',
         'chat.welcome_desc': 'I can help you with schedules, administrative documents and grades.',
         'chat.welcome': 'Hello! I am your smart administrative assistant.',
@@ -295,11 +295,11 @@ export class LanguageService {
         'chat.timetable': 'Timetable',
         'chat.my_documents': 'My documents',
         'chat.recent': 'Recent',
-        'chat.assistant_title': 'FASTO Assistant',
+        'chat.assistant_title': 'FPST SmartDesk Assistant',
         'chat.assistant_subtitle': 'Faculty AI assistant',
         'chat.sources': 'Sources:',
         'chat.copy': 'Copy',
-        'chat.fasto_ai': 'FASTO AI',
+        'chat.fasto_ai': 'FPST SmartDesk AI',
 
         'suggestion.timetable': 'My timetable',
         'suggestion.certificate': 'School certificate',
@@ -357,7 +357,7 @@ export class LanguageService {
         'page.chat': 'AI Assistant',
         'page.login': 'Login',
         'page.register': 'Register',
-        'page.default': 'FASTO Portal'
+        'page.default': 'FPST SmartDesk Portal'
       },
       ar: {
         'app.title': 'المساعد الإداري',
@@ -388,7 +388,7 @@ export class LanguageService {
         'login.no_account': 'ليس لديك حساب بعد؟',
         'login.register': 'إنشاء حساب',
         'login.or': 'أو',
-        'login.footer': '© 2026 كلية العلوم - مشروع تخرج FASTO',
+        'login.footer': '© 2026 كلية العلوم - مشروع تخرج FPST SmartDesk',
 
         'register.title': 'إنشاء حساب جديد',
         'register.choose_role': 'اختر دورك',
@@ -427,7 +427,7 @@ export class LanguageService {
         'register.yes': 'نعم',
         'register.no': 'لا',
 
-        'chat.placeholder': 'اكتب سؤالك إلى FASTO...',
+        'chat.placeholder': 'اكتب سؤالك إلى FPST SmartDesk...',
         'chat.welcome_title': 'كيف يمكنني مساعدتك اليوم؟',
         'chat.welcome_desc': 'أستطيع مساعدتك في الجداول والوثائق الإدارية والأعداد.',
         'chat.welcome': 'مرحبا! أنا مساعدك الإداري الذكي.',
@@ -446,11 +446,11 @@ export class LanguageService {
         'chat.timetable': 'جدول الحصص',
         'chat.my_documents': 'وثائقي',
         'chat.recent': 'الأخيرة',
-        'chat.assistant_title': 'مساعد FASTO',
+        'chat.assistant_title': 'مساعد FPST SmartDesk',
         'chat.assistant_subtitle': 'مساعد الكلية الذكي',
         'chat.sources': 'المصادر:',
         'chat.copy': 'نسخ',
-        'chat.fasto_ai': 'FASTO AI',
+        'chat.fasto_ai': 'FPST SmartDesk AI',
 
         'suggestion.timetable': 'جدول حصصي',
         'suggestion.certificate': 'شهادة مدرسية',
@@ -508,7 +508,7 @@ export class LanguageService {
         'page.chat': 'المساعد الذكي',
         'page.login': 'تسجيل الدخول',
         'page.register': 'إنشاء حساب',
-        'page.default': 'بوابة FASTO'
+        'page.default': 'بوابة FPST SmartDesk'
       }
     };
 
@@ -553,7 +553,7 @@ export class LanguageService {
         'login.no_account': 'Pas encore membre ?',
         'login.register': "CrÃ©er un compte",
         'login.or': 'OU',
-        'login.footer': 'Â© 2026 FacultÃ© des Sciences â€” Projet PFE FASTO',
+        'login.footer': 'Â© 2026 FacultÃ© des Sciences â€” Projet PFE FPST SmartDesk',
 
         // â”€â”€â”€ Register â”€â”€â”€
         'register.title': 'CrÃ©er un nouveau compte',
@@ -633,7 +633,7 @@ export class LanguageService {
         'admin.fill_all': 'Veuillez remplir tous les champs.',
 
         // â”€â”€â”€ Chat â”€â”€â”€
-        'chat.placeholder': 'Posez votre question Ã  FASTO...',
+        'chat.placeholder': 'Posez votre question Ã  FPST SmartDesk...',
         'chat.welcome_title': "Comment puis-je vous aider aujourd'hui ?",
         'chat.welcome_desc': 'Je peux vous renseigner sur le calendrier acadÃ©mique, gÃ©nÃ©rer des documents administratifs ou consulter vos notes.',
         'chat.welcome': 'Bonjour ! Je suis votre assistant administratif intelligent.',
@@ -653,11 +653,11 @@ export class LanguageService {
         'chat.timetable': 'Emploi du temps',
         'chat.my_documents': 'Mes Documents',
         'chat.recent': 'RÃ©cent',
-        'chat.assistant_title': 'Assistant FASTO',
+        'chat.assistant_title': 'Assistant FPST SmartDesk',
         'chat.assistant_subtitle': 'Intelligence Artificielle de la FacultÃ©',
         'chat.sources': 'Sources :',
         'chat.copy': 'Copier',
-        'chat.fasto_ai': 'FASTO AI',
+        'chat.fasto_ai': 'FPST SmartDesk AI',
 
         // â”€â”€â”€ Quick suggestions â”€â”€â”€
         'suggestion.timetable': 'ðŸ“… Mon emploi du temps',
@@ -716,7 +716,7 @@ export class LanguageService {
         'page.chat': 'Assistant IA',
         'page.login': 'Connexion',
         'page.register': 'Inscription',
-        'page.default': 'Portail FASTO',
+        'page.default': 'Portail FPST SmartDesk',
       },
 
       // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
@@ -753,7 +753,7 @@ export class LanguageService {
         'login.no_account': 'Not a member yet?',
         'login.register': 'Create an account',
         'login.or': 'OR',
-        'login.footer': 'Â© 2026 Faculty of Sciences â€” PFE Project FASTO',
+        'login.footer': 'Â© 2026 Faculty of Sciences â€” PFE Project FPST SmartDesk',
 
         // â”€â”€â”€ Register â”€â”€â”€
         'register.title': 'Create a new account',
@@ -833,7 +833,7 @@ export class LanguageService {
         'admin.fill_all': 'Please fill in all fields.',
 
         // â”€â”€â”€ Chat â”€â”€â”€
-        'chat.placeholder': 'Ask FASTO your question...',
+        'chat.placeholder': 'Ask FPST SmartDesk your question...',
         'chat.welcome_title': 'How can I help you today?',
         'chat.welcome_desc': 'I can help you with the academic calendar, generate administrative documents, or check your grades.',
         'chat.welcome': 'Hello! I am your intelligent administrative assistant.',
@@ -853,11 +853,11 @@ export class LanguageService {
         'chat.timetable': 'Timetable',
         'chat.my_documents': 'My Documents',
         'chat.recent': 'Recent',
-        'chat.assistant_title': 'FASTO Assistant',
+        'chat.assistant_title': 'FPST SmartDesk Assistant',
         'chat.assistant_subtitle': 'Faculty Artificial Intelligence',
         'chat.sources': 'Sources:',
         'chat.copy': 'Copy',
-        'chat.fasto_ai': 'FASTO AI',
+        'chat.fasto_ai': 'FPST SmartDesk AI',
 
         // â”€â”€â”€ Quick suggestions â”€â”€â”€
         'suggestion.timetable': 'ðŸ“… My timetable',
@@ -916,7 +916,7 @@ export class LanguageService {
         'page.chat': 'AI Assistant',
         'page.login': 'Sign In',
         'page.register': 'Sign Up',
-        'page.default': 'FASTO Portal',
+        'page.default': 'FPST SmartDesk Portal',
       },
 
       // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
@@ -953,7 +953,7 @@ export class LanguageService {
         'login.no_account': 'Ù„ÙŠØ³ Ù„Ø¯ÙŠÙƒ Ø­Ø³Ø§Ø¨ Ø¨Ø¹Ø¯ØŸ',
         'login.register': 'Ø¥Ù†Ø´Ø§Ø¡ Ø­Ø³Ø§Ø¨',
         'login.or': 'Ø£Ùˆ',
-        'login.footer': 'Â© 2026 ÙƒÙ„ÙŠØ© Ø§Ù„Ø¹Ù„ÙˆÙ… â€” Ù…Ø´Ø±ÙˆØ¹ ØªØ®Ø±Ø¬ FASTO',
+        'login.footer': 'Â© 2026 ÙƒÙ„ÙŠØ© Ø§Ù„Ø¹Ù„ÙˆÙ… â€” Ù…Ø´Ø±ÙˆØ¹ ØªØ®Ø±Ø¬ FPST SmartDesk',
 
         // â”€â”€â”€ Register â”€â”€â”€
         'register.title': 'Ø¥Ù†Ø´Ø§Ø¡ Ø­Ø³Ø§Ø¨ Ø¬Ø¯ÙŠØ¯',
@@ -1033,7 +1033,7 @@ export class LanguageService {
         'admin.fill_all': 'Ø§Ù„Ø±Ø¬Ø§Ø¡ Ù…Ù„Ø¡ Ø¬Ù…ÙŠØ¹ Ø§Ù„Ø­Ù‚ÙˆÙ„.',
 
         // â”€â”€â”€ Chat â”€â”€â”€
-        'chat.placeholder': 'Ø§ÙƒØªØ¨ Ø³Ø¤Ø§Ù„Ùƒ Ù„Ù€ FASTO...',
+        'chat.placeholder': 'Ø§ÙƒØªØ¨ Ø³Ø¤Ø§Ù„Ùƒ Ù„Ù€ FPST SmartDesk...',
         'chat.welcome_title': 'ÙƒÙŠÙ ÙŠÙ…ÙƒÙ†Ù†ÙŠ Ù…Ø³Ø§Ø¹Ø¯ØªÙƒ Ø§Ù„ÙŠÙˆÙ…ØŸ',
         'chat.welcome_desc': 'ÙŠÙ…ÙƒÙ†Ù†ÙŠ Ù…Ø³Ø§Ø¹Ø¯ØªÙƒ Ø¨Ø§Ù„Ø±Ø²Ù†Ø§Ù…Ø© Ø§Ù„Ø£ÙƒØ§Ø¯ÙŠÙ…ÙŠØ© ÙˆØ¥Ù†Ø´Ø§Ø¡ Ø§Ù„ÙˆØ«Ø§Ø¦Ù‚ Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© ÙˆÙ…Ø±Ø§Ø¬Ø¹Ø© Ù†ØªØ§Ø¦Ø¬Ùƒ.',
         'chat.welcome': 'Ù…Ø±Ø­Ø¨Ø§Ù‹! Ø£Ù†Ø§ Ù…Ø³Ø§Ø¹Ø¯Ùƒ Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠ Ø§Ù„Ø°ÙƒÙŠ.',
@@ -1053,11 +1053,11 @@ export class LanguageService {
         'chat.timetable': 'Ø¬Ø¯ÙˆÙ„ Ø§Ù„Ø­ØµØµ',
         'chat.my_documents': 'ÙˆØ«Ø§Ø¦Ù‚ÙŠ',
         'chat.recent': 'Ø§Ù„Ø£Ø®ÙŠØ±Ø©',
-        'chat.assistant_title': 'Ù…Ø³Ø§Ø¹Ø¯ FASTO',
+        'chat.assistant_title': 'Ù…Ø³Ø§Ø¹Ø¯ FPST SmartDesk',
         'chat.assistant_subtitle': 'Ø§Ù„Ø°ÙƒØ§Ø¡ Ø§Ù„Ø§ØµØ·Ù†Ø§Ø¹ÙŠ Ù„Ù„ÙƒÙ„ÙŠØ©',
         'chat.sources': 'Ø§Ù„Ù…ØµØ§Ø¯Ø±:',
         'chat.copy': 'Ù†Ø³Ø®',
-        'chat.fasto_ai': 'FASTO AI',
+        'chat.fasto_ai': 'FPST SmartDesk AI',
 
         // â”€â”€â”€ Quick suggestions â”€â”€â”€
         'suggestion.timetable': 'ðŸ“… Ø¬Ø¯ÙˆÙ„ Ø­ØµØµÙŠ',
@@ -1116,7 +1116,7 @@ export class LanguageService {
         'page.chat': 'Ø§Ù„Ù…Ø³Ø§Ø¹Ø¯ Ø§Ù„Ø°ÙƒÙŠ',
         'page.login': 'ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„',
         'page.register': 'Ø¥Ù†Ø´Ø§Ø¡ Ø­Ø³Ø§Ø¨',
-        'page.default': 'Ø¨ÙˆØ§Ø¨Ø© FASTO',
+        'page.default': 'Ø¨ÙˆØ§Ø¨Ø© FPST SmartDesk',
       }
     };
 

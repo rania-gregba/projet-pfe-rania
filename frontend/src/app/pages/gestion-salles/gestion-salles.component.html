@@ -1,8 +1,9 @@
 <div class="content-scroll animate-fade" [dir]="currentLang === 'ar' ? 'rtl' : 'ltr'">
   <header class="main-header glass-panel mb-24">
     <div class="h-left">
-      <button class="icon-btn-sm" (click)="goBack()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      <button class="back-header-btn" (click)="goBack()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Retour
       </button>
       <div class="h-meta">
         <h1>{{ text('title') }}</h1>

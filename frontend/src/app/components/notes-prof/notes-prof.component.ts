@@ -236,19 +236,14 @@ export class NotesProfComponent implements OnInit {
     });
   }
 
+  /**
+   * @deprecated — La saisie des notes par le professeur a été désactivée.
+   * Les notes sont désormais gérées par l'administrateur via import fichier.
+   */
   loadNotes() {
-    if (!this.profId) return;
-    this.isLoading = true;
-    this.noteService.getNotesByProfesseur(this.profId).subscribe({
-      next: (data) => {
-        this.notes = data;
-        this.isLoading = false;
-      },
-      error: (err) => {
-        console.error('Notes load error:', err);
-        this.isLoading = false;
-      }
-    });
+    // Anciennes notes professeur supprimées — composant conservé mais inactif
+    this.notes = [];
+    this.isLoading = false;
   }
 
   // ============================================================
@@ -339,38 +334,12 @@ export class NotesProfComponent implements OnInit {
     return true;
   }
 
+  /**
+   * @deprecated — La saisie manuelle des notes par le professeur a été désactivée.
+   * Les notes sont désormais importées par l'administrateur.
+   */
   ajouterNote() {
-    if (!this.validate()) return;
-
-    this.isSubmitting = true;
-    const payload = {
-      etudiantId:    Number(this.newNote.etudiantId),
-      matiereId:     Number(this.newNote.matiereId),
-      professeurId:  this.profId,
-      typeEvaluation: this.newNote.typeEvaluation,
-      valeur:        Number(this.newNote.valeur),
-      commentaire:   this.newNote.commentaire.trim() || null
-    };
-
-    const action$ = this.editingNoteId !== null
-      ? this.noteService.updateNote(this.editingNoteId, payload)
-      : this.noteService.ajouterNote(payload);
-
-    action$.subscribe({
-      next: () => {
-        this.isSubmitting = false;
-        this.showSuccess(
-          this.editingNoteId !== null ? this.text('success_updated') : this.text('success_added')
-        );
-        this.resetForm();
-        this.loadNotes();
-      },
-      error: (err: any) => {
-        this.isSubmitting = false;
-        console.error('Note save error:', err);
-        this.showError(this.text('add_error'));
-      }
-    });
+    this.showError('Cette fonctionnalité est désactivée. Les notes sont gérées par l\'administrateur.');
   }
 
   editNote(note: any) {

@@ -7,12 +7,18 @@ import com.chatbot.backend.model.UniversityIdentity;
 import com.chatbot.backend.model.IdentityRequest;
 import com.chatbot.backend.repository.*;
 import java.util.Random;
+import java.util.HashMap;
+import java.util.Map;
+import com.chatbot.backend.service.DatabaseResetService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import com.chatbot.backend.model.Filiere;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.HashMap;
+
+
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -28,10 +34,10 @@ public class AdminController {
     private final MatiereRepository matiereRepository;
     private final EmploiDuTempsRepository emploiDuTempsRepository;
     private final UniversityIdentityRepository universityIdentityRepository;
+    private final DatabaseResetService resetService;
 
-    // ============================================
+
     // STATISTIQUES GÉNÉRALES
-    // ============================================
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Object>> getStats() {
         Map<String, Object> stats = new HashMap<>();
@@ -56,17 +62,26 @@ public class AdminController {
         return ResponseEntity.ok(stats);
     }
 
-    // ============================================
+
     // LISTE DES UTILISATEURS
-    // ============================================
+
     @GetMapping("/users")
     public ResponseEntity<List<User>> getUsers() {
         return ResponseEntity.ok(userRepository.findAll());
+}
+    // ── Reset entire database (admin only) ────────────────────────────────────────
+    @DeleteMapping("/reset")
+    public ResponseEntity<Map<String, String>> resetDatabase() {
+        resetService.resetAll();
+        Map<String, String> resp = new HashMap<>();
+        resp.put("status", "Database cleared");
+        return ResponseEntity.ok(resp);
     }
 
-    // ============================================
+
+
     // SUPPRIMER UN UTILISATEUR
-    // ============================================
+
     @DeleteMapping("/users/{id}")
     public ResponseEntity<Map<String, String>> deleteUser(@PathVariable Long id) {
         userRepository.deleteById(id);
@@ -75,9 +90,8 @@ public class AdminController {
         return ResponseEntity.ok(response);
     }
 
-    // ============================================
     // CHANGER LE RÔLE D'UN UTILISATEUR
-    // ============================================
+
     @PutMapping("/users/{id}/role")
     public ResponseEntity<Map<String, String>> changeRole(
             @PathVariable Long id,
@@ -102,11 +116,75 @@ public class AdminController {
     }
 
     // ============================================
+    // AFFECTER LES FILIÈRES D'UN PROFESSEUR
+
+    @PutMapping("/users/{id}/filieres")
+    public ResponseEntity<Map<String, String>> updateFilieresProfesseur(
+            @PathVariable Long id,
+            @RequestBody List<Long> filiereIds
+    ) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+        Set<Filiere> filieres = new HashSet<>(filiereRepository.findAllById(filiereIds));
+        user.setFilieresProfesseur(filieres);
+        userRepository.save(user);
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Filières du professeur mises à jour");
+        return ResponseEntity.ok(response);
+    }
+
+    // ============================================
+    // AFFECTER LES MATIÈRES D'UN PROFESSEUR
+    // ============================================
+    @PutMapping("/users/{id}/matieres")
+    public ResponseEntity<Map<String, String>> updateMatieresEnseignees(
+            @PathVariable Long id,
+            @RequestBody List<Long> matiereIds
+    ) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+        Set<com.chatbot.backend.model.Matiere> matieres = new HashSet<>(matiereRepository.findAllById(matiereIds));
+        user.setMatieresEnseignees(matieres);
+        userRepository.save(user);
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Matières du professeur mises à jour");
+        return ResponseEntity.ok(response);
+    }
+
+    // ============================================
+    // MODIFIER LA SPÉCIALITÉ D'UN PROFESSEUR
+    // ============================================
+    @PutMapping("/users/{id}/specialite")
+    public ResponseEntity<Map<String, String>> updateSpecialite(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> request
+    ) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+        user.setSpecialite(request.get("specialite"));
+        userRepository.save(user);
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Spécialité mise à jour");
+        return ResponseEntity.ok(response);
+    }
+
+    // ============================================
     // LISTE DES CONVERSATIONS
     // ============================================
     @GetMapping("/messages")
     public ResponseEntity<List<ChatMessage>> getMessages() {
         return ResponseEntity.ok(chatMessageRepository.findAll());
+    }
+
+    // ============================================
+    // SUPPRIMER UN MESSAGE
+    // ============================================
+    @DeleteMapping("/messages/{id}")
+    public ResponseEntity<Map<String, String>> deleteMessage(@PathVariable Long id) {
+        chatMessageRepository.deleteById(id);
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Message supprimé avec succès");
+        return ResponseEntity.ok(response);
     }
 
     // ============================================

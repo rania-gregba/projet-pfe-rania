@@ -46,4 +46,7 @@ public interface EmploiDuTempsRepository extends JpaRepository<EmploiDuTemps, Lo
 
     // Planning par semestre
     List<EmploiDuTemps> findBySemestreAndFiliereId(String semestre, Long filiereId);
+
+    // Supprimer tout le planning d'une filière (avant régénération)
+    void deleteByFiliereId(Long filiereId);
 }

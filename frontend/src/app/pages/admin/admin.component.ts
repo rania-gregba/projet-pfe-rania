@@ -1,11 +1,13 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { AdminService } from '../../services/admin.service';
 import { LanguageService } from '../../services/language.service';
 import { NoteService } from '../../services/note.service';
+import { FiliereService } from '../../services/filiere.service';
+import { MatiereService } from '../../services/matiere.service';
 import { ChatComponent } from '../chat/chat.component';
 import { ThemeService } from '../../services/theme.service';
 
@@ -35,8 +37,18 @@ export class AdminComponent implements OnInit {
   messages: any[] = [];
   documents: any[] = [];
   notes: any[] = [];
+  filieres: any[] = [];
+  allMatieres: any[] = [];
   activeTab = 'stats';
   isLoading = false;
+
+  // ── Import notes ───────────────────────────────────────────────
+  importFile: File | null = null;
+  importFileName = '';
+  isImporting = false;
+  importResult: any = null;
+  importError = '';
+  importSuccess = '';
 
   identityData = {
     role: 'USER',
@@ -52,9 +64,13 @@ export class AdminComponent implements OnInit {
     private adminService: AdminService,
     private authService: AuthService,
     private router: Router,
+    private route: ActivatedRoute,
     private languageService: LanguageService,
     private noteService: NoteService,
-    private themeService: ThemeService
+    private themeService: ThemeService,
+    private filiereService: FiliereService,
+    private matiereService: MatiereService,
+    private location: Location
   ) {
     this.languageService.currentLang$.subscribe(lang => {
       this.currentLang = lang;
@@ -86,6 +102,11 @@ export class AdminComponent implements OnInit {
     this.loadMessages();
     this.loadDocuments();
     this.loadNotes();
+    this.loadFilieres();
+    this.loadAllMatieres();
+
+    const tab = this.route.snapshot.queryParamMap.get('tab');
+    if (tab) this.activeTab = tab;
   }
 
   toggleLanguage() { this.languageService.toggleLanguage(); }
@@ -102,6 +123,25 @@ export class AdminComponent implements OnInit {
         users: 'Utilisateurs',
         faculty: 'Gestion faculte',
         grades: 'Notes',
+        grades_desc: 'Importez un fichier Excel ou CSV contenant les notes de tous les étudiants.',
+        import_file: 'Choisir un fichier (.xlsx ou .csv)',
+        import_btn: 'Importer les notes',
+        import_success: 'Import réussi',
+        import_error_empty: 'Veuillez choisir un fichier avant d\'importer.',
+        import_lines: 'Lignes traitées',
+        import_inserted: 'Nouvelles notes',
+        import_updated: 'Notes mises à jour',
+        import_skipped: 'Lignes ignorées',
+        import_errors: 'Erreurs d\'import',
+        file_format_title: 'Format attendu du fichier',
+        file_format_desc: 'Votre fichier doit contenir une ligne d\'en-tête avec les colonnes suivantes :', 
+        col_cin: 'cin — CIN de l\'étudiant (obligatoire)',
+        col_matiere: 'nomMatiere — Nom de la matière',
+        col_type: 'typeEvaluation — Type : Examen, DS, TP, Projet',
+        col_note: 'note — Note sur 20 (obligatoire)',
+        col_moyenne: 'moyenne — Moyenne (optionnel)',
+        col_commentaire: 'commentaire — Commentaire (optionnel)',
+
         messages: 'Messages',
         documents: 'Documents',
         bot: 'Chatbot',
@@ -154,7 +194,8 @@ export class AdminComponent implements OnInit {
         retake: 'Rattrapage',
         no_grades: 'Aucune note trouvee',
         no_messages: 'Aucun message trouve',
-        no_documents: 'Aucune demande de document'
+        no_documents: 'Aucune demande de document',
+        confirm_delete_msg: 'Supprimer ce message de l\'historique ?'
       },
       en: {
         next_lang: 'Francais',
@@ -165,6 +206,25 @@ export class AdminComponent implements OnInit {
         users: 'Users',
         faculty: 'Faculty management',
         grades: 'Grades',
+        grades_desc: 'Import an Excel or CSV file containing all student grades.',
+        import_file: 'Choose a file (.xlsx or .csv)',
+        import_btn: 'Import grades',
+        import_success: 'Import successful',
+        import_error_empty: 'Please select a file before importing.',
+        import_lines: 'Lines processed',
+        import_inserted: 'New grades',
+        import_updated: 'Updated grades',
+        import_skipped: 'Skipped lines',
+        import_errors: 'Import errors',
+        file_format_title: 'Expected file format',
+        file_format_desc: 'Your file must contain a header row with the following columns:',
+        col_cin: 'cin — Student CIN (required)',
+        col_matiere: 'nomMatiere — Subject name',
+        col_type: 'typeEvaluation — Type: Examen, DS, TP, Projet',
+        col_note: 'note — Grade out of 20 (required)',
+        col_moyenne: 'moyenne — Average (optional)',
+        col_commentaire: 'commentaire — Comment (optional)',
+
         messages: 'Messages',
         documents: 'Documents',
         bot: 'Chatbot',
@@ -217,7 +277,8 @@ export class AdminComponent implements OnInit {
         retake: 'Retake',
         no_grades: 'No grades found',
         no_messages: 'No messages found',
-        no_documents: 'No document requests'
+        no_documents: 'No document requests',
+        confirm_delete_msg: 'Delete this message from history?'
       },
       ar: {
         next_lang: 'English',
@@ -228,6 +289,25 @@ export class AdminComponent implements OnInit {
         users: 'المستخدمون',
         faculty: 'إدارة الكلية',
         grades: 'النتائج',
+        grades_desc: 'استورد ملف Excel أو CSV يتضمن نتائج جميع الطلبة.',
+        import_file: 'اختر ملف (.xlsx أو .csv)',
+        import_btn: 'استيراد النتائج',
+        import_success: 'تم الاستيراد بنجاح',
+        import_error_empty: 'يرجى اختيار ملف قبل الاستيراد.',
+        import_lines: 'الأسطر المعالجة',
+        import_inserted: 'أعداد جديدة',
+        import_updated: 'أعداد محدّثة',
+        import_skipped: 'أسطر متجاوزة',
+        import_errors: 'أخطاء الاستيراد',
+        file_format_title: 'تنسيق الملف المتوقع',
+        file_format_desc: 'يجب أن يحتوي ملفك على سطر عناوين بالأعمدة التالية:',
+        col_cin: 'cin — رقم بطاقة الطالب (إلزامي)',
+        col_matiere: 'nomMatiere — اسم المادة',
+        col_type: 'typeEvaluation — النوع: Examen, DS, TP, Projet',
+        col_note: 'note — العدد من 20 (إلزامي)',
+        col_moyenne: 'moyenne — المعدل (اختياري)',
+        col_commentaire: 'commentaire — ملاحظة (اختياري)',
+
         messages: 'الرسائل',
         documents: 'الوثائق',
         bot: 'الشات بوت',
@@ -280,7 +360,8 @@ export class AdminComponent implements OnInit {
         retake: 'تدارك',
         no_grades: 'لا توجد أعداد',
         no_messages: 'لا توجد رسائل',
-        no_documents: 'لا توجد طلبات وثائق'
+        no_documents: 'لا توجد طلبات وثائق',
+        confirm_delete_msg: 'حذف هذه الرسالة من السجل؟'
       }
     };
 
@@ -297,6 +378,20 @@ export class AdminComponent implements OnInit {
   loadUsers() {
     this.adminService.getUsers().subscribe({
       next: (data) => this.users = data,
+      error: (err) => console.error(err)
+    });
+  }
+
+  loadFilieres() {
+    this.filiereService.getAll().subscribe({
+      next: (data) => this.filieres = data,
+      error: (err) => console.error(err)
+    });
+  }
+
+  loadAllMatieres() {
+    this.matiereService.getAll().subscribe({
+      next: (data) => this.allMatieres = data,
       error: (err) => console.error(err)
     });
   }
@@ -322,11 +417,186 @@ export class AdminComponent implements OnInit {
     });
   }
 
+  // ── Import de notes ─────────────────────────────────────────────
+  onFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.importFile = input.files[0];
+      this.importFileName = this.importFile.name;
+      this.importResult = null;
+      this.importError = '';
+      this.importSuccess = '';
+    }
+  }
+
+  lancerImport() {
+    if (!this.importFile) {
+      this.importError = this.text('import_error_empty');
+      return;
+    }
+    this.isImporting = true;
+    this.importResult = null;
+    this.importError = '';
+    this.importSuccess = '';
+
+    this.noteService.importerNotes(this.importFile).subscribe({
+      next: (res: any) => {
+        this.isImporting = false;
+        this.importResult = res;
+        this.importSuccess = this.text('import_success');
+        this.loadNotes(); // Rafraîchir le tableau
+      },
+      error: (err: any) => {
+        this.isImporting = false;
+        this.importError = err.error?.error || 'Erreur lors de l\'import.';
+      }
+    });
+  }
+
+  supprimerNote(id: number) {
+    if (confirm(this.text('confirm_delete'))) {
+      this.noteService.supprimerNote(id).subscribe({
+        next: () => { this.loadNotes(); },
+        error: (err: any) => console.error(err)
+      });
+    }
+  }
+
+
   deleteUser(id: number) {
     if (confirm(this.text('confirm_delete'))) {
       this.adminService.deleteUser(id).subscribe({
         next: () => {
           this.users = this.users.filter(u => u.id !== id);
+          this.loadStats();
+        },
+        error: (err) => console.error(err)
+      });
+    }
+  }
+
+  editingSpecialiteId: number | null = null;
+  editingSpecialiteValue: string = '';
+
+  startEditSpecialite(user: any) {
+    this.editingSpecialiteId = user.id;
+    this.editingSpecialiteValue = user.specialite || '';
+  }
+
+  saveSpecialite(userId: number) {
+    this.adminService.updateSpecialite(userId, this.editingSpecialiteValue).subscribe({
+      next: () => {
+        const u = this.users.find(u => u.id === userId);
+        if (u) u.specialite = this.editingSpecialiteValue;
+        this.editingSpecialiteId = null;
+      },
+      error: (err) => console.error(err)
+    });
+  }
+
+  cancelEditSpecialite() {
+    this.editingSpecialiteId = null;
+  }
+
+  // ─── Gestion des filières du professeur ───
+  editingFilieresId: number | null = null;
+  editingFiliereIds: number[] = [];
+
+  startEditFilieres(user: any) {
+    this.editingFilieresId = user.id;
+    this.editingFiliereIds = (user.filieresProfesseur || []).map((f: any) => f.id);
+  }
+
+  toggleFiliere(filiereId: number) {
+    const idx = this.editingFiliereIds.indexOf(filiereId);
+    if (idx >= 0) this.editingFiliereIds.splice(idx, 1);
+    else this.editingFiliereIds.push(filiereId);
+  }
+
+  isFiliereSelected(filiereId: number): boolean {
+    return this.editingFiliereIds.includes(filiereId);
+  }
+
+  saveFilieres(userId: number) {
+    this.adminService.updateFilieresProfesseur(userId, this.editingFiliereIds).subscribe({
+      next: () => {
+        const u = this.users.find(u => u.id === userId);
+        if (u) u.filieresProfesseur = this.filieres.filter(f => this.editingFiliereIds.includes(f.id));
+        this.editingFilieresId = null;
+      },
+      error: (err) => console.error(err)
+    });
+  }
+
+  cancelEditFilieres() {
+    this.editingFilieresId = null;
+  }
+
+  getProfFiliereLabels(user: any): string {
+    const fp = user.filieresProfesseur;
+    if (!fp || fp.length === 0) return '';
+    return fp.map((f: any) => f.code || f.nom).join(', ');
+  }
+
+  // ─── Gestion des matières du professeur ───
+  editingMatieresId: number | null = null;
+  editingMatiereIds: number[] = [];
+
+  startEditMatieres(user: any) {
+    this.editingMatieresId = user.id;
+    this.editingMatiereIds = (user.matieresEnseignees || []).map((m: any) => m.id);
+  }
+
+  toggleMatiere(matiereId: number) {
+    const idx = this.editingMatiereIds.indexOf(matiereId);
+    if (idx >= 0) this.editingMatiereIds.splice(idx, 1);
+    else this.editingMatiereIds.push(matiereId);
+  }
+
+  isMatiereSelected(matiereId: number): boolean {
+    return this.editingMatiereIds.includes(matiereId);
+  }
+
+  saveMatieres(userId: number) {
+    this.adminService.updateMatieresEnseignees(userId, this.editingMatiereIds).subscribe({
+      next: () => {
+        const u = this.users.find(u => u.id === userId);
+        if (u) u.matieresEnseignees = this.allMatieres.filter(m => this.editingMatiereIds.includes(m.id));
+        this.editingMatieresId = null;
+      },
+      error: (err) => console.error(err)
+    });
+  }
+
+  cancelEditMatieres() {
+    this.editingMatieresId = null;
+  }
+
+  getProfMatiereLabels(user: any): string {
+    const mm = user.matieresEnseignees;
+    if (!mm || mm.length === 0) return '';
+    const labels = mm.map((m: any) => m.code || m.nom);
+    if (labels.length <= 2) return labels.join(', ');
+    return labels.slice(0, 2).join(', ') + ` +${labels.length - 2}`;
+  }
+
+  getMatieresForProf(user: any): any[] {
+    const profFiliereIds = (user.filieresProfesseur || []).map((f: any) => f.id);
+    if (profFiliereIds.length === 0) return this.allMatieres;
+    return this.allMatieres.filter(m => {
+      const mFiliereIds = [
+        ...(m.filieres || []).map((f: any) => f.id),
+        m.filiere ? m.filiere.id : null
+      ].filter((id: any) => id != null);
+      return mFiliereIds.some((id: any) => profFiliereIds.includes(id));
+    });
+  }
+
+  deleteMessage(id: number) {
+    if (confirm(this.text('confirm_delete_msg'))) {
+      this.adminService.deleteMessage(id).subscribe({
+        next: () => {
+          this.messages = this.messages.filter((m: any) => m.id !== id);
           this.loadStats();
         },
         error: (err) => console.error(err)
@@ -365,6 +635,7 @@ export class AdminComponent implements OnInit {
     }
   }
 
+  goBack() { this.location.back(); }
   setTab(tab: string) { this.activeTab = tab; }
   logout() { this.authService.logout(); this.router.navigate(['/login']); }
   goToChat() { this.router.navigate(['/chat']); }

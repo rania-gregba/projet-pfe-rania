@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
@@ -42,6 +42,7 @@ export class EtudiantComponent implements OnInit {
   constructor(
     private authService: AuthService,
     private router: Router,
+    private location: Location,
     private languageService: LanguageService,
     private noteService: NoteService,
     private themeService: ThemeService,
@@ -75,19 +76,19 @@ export class EtudiantComponent implements OnInit {
       fr: {
         student_space: 'Espace Etudiant',
         dashboard: 'Tableau de bord',
-        assistant: 'Assistant FASTO',
+        assistant: 'Assistant FPST SmartDesk',
         timetable: 'Emploi du temps',
         grades: 'Notes et releves',
         profile: 'Mon profil',
         logout: 'Deconnexion',
         welcome: 'Bienvenue',
-        welcome_desc: 'Retrouvez ici toutes vos informations academiques et accedez a l\'assistant FASTO.',
+        welcome_desc: 'Retrouvez ici toutes vos informations academiques et accedez a l\'assistant FPST SmartDesk.',
         field: 'Filiere',
         level: 'Niveau academique',
         academic_year: 'Annee universitaire',
         undefined: 'Non defini',
         notes_title: 'Releve de notes',
-        notes_desc: 'Cette section affiche vos notes officielles saisies par vos professeurs.',
+        notes_desc: 'Cette section affiche vos notes officielles importées par l\'administrateur.',
         loading: 'Chargement de vos notes...',
         subject: 'Matiere',
         professor: 'Professeur',
@@ -96,7 +97,7 @@ export class EtudiantComponent implements OnInit {
         grade: 'Note /20',
         status: 'Statut',
         comment: 'Commentaire',
-        no_grades: 'Aucune note n\'a ete saisie pour le moment.',
+        no_grades: 'Aucune note disponible pour le moment. L\'administrateur n\'a pas encore importé vos notes.',
         validated: 'Valide',
         retake: 'Rattrapage',
         nb_pass: 'Notes ≥ 10',
@@ -114,19 +115,19 @@ export class EtudiantComponent implements OnInit {
       en: {
         student_space: 'Student Area',
         dashboard: 'Dashboard',
-        assistant: 'FASTO Assistant',
+        assistant: 'FPST SmartDesk Assistant',
         timetable: 'Timetable',
         grades: 'Grades and transcripts',
         profile: 'My profile',
         logout: 'Sign out',
         welcome: 'Welcome',
-        welcome_desc: 'Find your academic information here and access the FASTO assistant.',
+        welcome_desc: 'Find your academic information here and access the FPST SmartDesk assistant.',
         field: 'Program',
         level: 'Academic level',
         academic_year: 'Academic year',
         undefined: 'Not set',
         notes_title: 'Transcript',
-        notes_desc: 'This section shows your official grades entered by your professors.',
+        notes_desc: 'This section shows your official grades imported by the administrator.',
         loading: 'Loading your grades...',
         subject: 'Subject',
         professor: 'Professor',
@@ -135,7 +136,7 @@ export class EtudiantComponent implements OnInit {
         grade: 'Grade /20',
         status: 'Status',
         comment: 'Comment',
-        no_grades: 'No grades have been entered yet.',
+        no_grades: 'No grades available yet. The administrator has not imported your grades yet.',
         validated: 'Passed',
         retake: 'Retake',
         nb_pass: 'Grades ≥ 10',
@@ -153,19 +154,19 @@ export class EtudiantComponent implements OnInit {
       ar: {
         student_space: 'فضاء الطالب',
         dashboard: 'لوحة التحكم',
-        assistant: 'مساعد FASTO',
+        assistant: 'مساعد FPST SmartDesk',
         timetable: 'جدول الحصص',
         grades: 'النتائج وكشوف الأعداد',
         profile: 'ملفي الشخصي',
         logout: 'تسجيل الخروج',
         welcome: 'مرحبا',
-        welcome_desc: 'هنا تجد معلوماتك الأكاديمية وتصل إلى مساعد FASTO.',
+        welcome_desc: 'هنا تجد معلوماتك الأكاديمية وتصل إلى مساعد FPST SmartDesk.',
         field: 'الاختصاص',
         level: 'المستوى الأكاديمي',
         academic_year: 'السنة الجامعية',
         undefined: 'غير محدد',
         notes_title: 'كشف الأعداد',
-        notes_desc: 'هذا القسم يعرض أعدادك الرسمية التي أدخلها الأساتذة.',
+        notes_desc: 'هذا القسم يعرض أعدادك الرسمية التي استوردها المدير.',
         loading: 'جار تحميل الأعداد...',
         subject: 'المادة',
         professor: 'الأستاذ',
@@ -174,7 +175,7 @@ export class EtudiantComponent implements OnInit {
         grade: 'العدد /20',
         status: 'الحالة',
         comment: 'ملاحظة',
-        no_grades: 'لا توجد أعداد مسجلة حاليا.',
+        no_grades: 'لا توجد أعداد متاحة حاليا. لم يقم المدير بعد باستيراد نتائجك.',
         validated: 'ناجح',
         retake: 'تدارك',
         nb_pass: 'أعداد ≥ 10',
@@ -293,6 +294,8 @@ export class EtudiantComponent implements OnInit {
       }
     });
   }
+
+  goBack() { this.location.back(); }
 
   logout() {
     this.authService.logout();

@@ -1,6 +1,7 @@
 package com.chatbot.backend.model;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
@@ -51,6 +52,27 @@ public class User {
     private String institution;
     private String faculty;
     private String department;
+
+    // ===== SPÉCIALITÉ ET FILIÈRES (pour les professeurs) =====
+    private String specialite;
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+        name = "professeur_filieres",
+        joinColumns = @JoinColumn(name = "user_id"),
+        inverseJoinColumns = @JoinColumn(name = "filiere_id")
+    )
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    private java.util.Set<Filiere> filieresProfesseur = new java.util.HashSet<>();
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+        name = "professeur_matieres",
+        joinColumns = @JoinColumn(name = "user_id"),
+        inverseJoinColumns = @JoinColumn(name = "matiere_id")
+    )
+    @JsonIgnoreProperties({"filieres", "filiere"})
+    private java.util.Set<com.chatbot.backend.model.Matiere> matieresEnseignees = new java.util.HashSet<>();
 
     // ===== INFOS SUPPLÉMENTAIRES =====
     private String fatherName;

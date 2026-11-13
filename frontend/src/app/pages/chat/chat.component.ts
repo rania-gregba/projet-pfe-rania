@@ -96,6 +96,9 @@ export class ChatComponent implements OnInit {
   email = '';
   fatherName = '';
   motherName = '';
+  originalDocType = '';
+  complaintDescription = '';
+  leaveReason = '';
 
   // Suggestions rapides â€” translation keys
   quickSuggestionKeys = [
@@ -564,7 +567,7 @@ export class ChatComponent implements OnInit {
       if (!this.email && this.studentProfile.email) this.email = this.studentProfile.email;
       if (!this.phoneNumber && this.studentProfile.phone) this.phoneNumber = this.studentProfile.phone;
       if (!this.schoolName && this.studentProfile.previousSchool) this.schoolName = this.studentProfile.previousSchool;
-      if (!this.academicYear) this.academicYear = '2024/2025';
+      if (!this.academicYear) this.academicYear = '2025/2026';
       if (!this.jobTitle && this.studentProfile.fieldOfStudy)
         this.jobTitle = `${this.studentProfile.fieldOfStudy} â€” ${this.studentProfile.academicLevel}`;
     }
@@ -577,12 +580,14 @@ export class ChatComponent implements OnInit {
       if (this.requestedLeaveType) richInfo += `Type congÃ© : ${this.requestedLeaveType}\n`;
       if (this.leaveStartDate)     richInfo += `Du : ${this.leaveStartDate}\n`;
       if (this.leaveEndDate)       richInfo += `Au : ${this.leaveEndDate}\n`;
+      if (this.leaveReason)        richInfo += `Motif : ${this.leaveReason}\n`;
     } else if (ctx === 'STAGE') {
       if (this.internshipCompany)  richInfo += `Entreprise de stage : ${this.internshipCompany}\n`;
       if (this.internshipDuration) richInfo += `DurÃ©e : ${this.internshipDuration}\n`;
       if (this.jobTitle)           richInfo += `DÃ©partement : ${this.jobTitle}\n`;
       if (this.schoolName)         richInfo += `Ã‰tablissement : ${this.schoolName}\n`;
     } else if (ctx === 'CIVIL') {
+      if (this.originalDocType)    richInfo += `Type de document : ${this.originalDocType}\n`;
       if (this.cin)                richInfo += `CIN : ${this.cin}\n`;
       if (this.address)            richInfo += `Adresse : ${this.address}\n`;
       if (this.birthDate)          richInfo += `Date naissance : ${this.birthDate}\n`;
@@ -604,6 +609,7 @@ export class ChatComponent implements OnInit {
       if (this.address)            richInfo += `Adresse : ${this.address}\n`;
       if (this.email)              richInfo += `Email : ${this.email}\n`;
       if (this.phoneNumber)        richInfo += `TÃ©lÃ©phone : ${this.phoneNumber}\n`;
+      if (this.complaintDescription) richInfo += `Description du probleme : ${this.complaintDescription}\n`;
     } else if (ctx === 'CV') {
       if (this.jobTitle)           richInfo += `Poste recherchÃ© : ${this.jobTitle}\n`;
       if (this.email)              richInfo += `Email : ${this.email}\n`;

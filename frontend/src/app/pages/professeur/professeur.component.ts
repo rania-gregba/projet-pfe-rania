@@ -1,19 +1,19 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { LanguageService } from '../../services/language.service';
 import { ChatComponent } from '../chat/chat.component';
 import { PlanningComponent } from '../planning/planning.component';
-import { NotesProfComponent } from '../../components/notes-prof/notes-prof.component';
+
 import { ThemeService } from '../../services/theme.service';
 import { NotificationService, Notification } from '../../services/notification.service';
 
 @Component({
   selector: 'app-professeur',
   standalone: true,
-  imports: [CommonModule, FormsModule, ChatComponent, PlanningComponent, NotesProfComponent],
+  imports: [CommonModule, FormsModule, ChatComponent, PlanningComponent],
   templateUrl: './professeur.component.html',
   styleUrls: ['./professeur.component.css']
 })
@@ -42,7 +42,8 @@ export class ProfesseurComponent implements OnInit {
     private router: Router,
     private languageService: LanguageService,
     private themeService: ThemeService,
-    private notifSvc: NotificationService
+    private notifSvc: NotificationService,
+    private location: Location
   ) {
     this.languageService.currentLang$.subscribe(lang => {
       this.currentLang = lang;
@@ -58,36 +59,26 @@ export class ProfesseurComponent implements OnInit {
       return;
     }
 
-    const stored = this.authService.getStoredProfile();
-    if (stored) {
-      this.profile = this.enrichProfile(stored);
-      this.loadNotifications();
-    } else {
-      this.authService.getStudentProfile().subscribe({
-        next: (p: any) => {
-          if (p) {
-            this.authService.saveStudentProfile(p);
-            this.profile = this.enrichProfile(p);
-            this.loadNotifications();
-          }
-        },
-        error: () => {}
-      });
-    }
+    // Toujours charger depuis le backend pour avoir matieresEnseignees à jour
+    this.authService.getStudentProfile().subscribe({
+      next: (p: any) => {
+        if (p) {
+          this.authService.saveStudentProfile(p);
+          this.profile = p;
+          this.loadNotifications();
+        }
+      },
+      error: () => {
+        const stored = this.authService.getStoredProfile();
+        if (stored) { this.profile = stored; this.loadNotifications(); }
+      }
+    });
   }
 
-  private enrichProfile(p: any): any {
-    if (!p) return p;
-    // Si department est vide, tenter de le récupérer depuis additionalInfo
-    if (!p.department && p.additionalInfo) {
-      try {
-        const extra = JSON.parse(p.additionalInfo);
-        if (extra.matieresProfesseur) {
-          p.department = extra.matieresProfesseur;
-        }
-      } catch {}
-    }
-    return p;
+  getMatiereLabels(): string[] {
+    const mm = this.profile?.matieresEnseignees;
+    if (!mm || mm.length === 0) return [];
+    return mm.map((m: any) => m.nom || m.code);
   }
 
   text(key: string): string {
@@ -95,7 +86,7 @@ export class ProfesseurComponent implements OnInit {
       fr: {
         professor_space: 'Espace Professeur',
         dashboard: 'Tableau de bord',
-        assistant: 'Assistant FASTO',
+        assistant: 'Assistant FPST SmartDesk',
         timetable: 'Mon emploi du temps',
         grades: 'Saisie des notes',
         profile: 'Mon profil',
@@ -115,7 +106,7 @@ export class ProfesseurComponent implements OnInit {
       en: {
         professor_space: 'Professor Area',
         dashboard: 'Dashboard',
-        assistant: 'FASTO Assistant',
+        assistant: 'FPST SmartDesk Assistant',
         timetable: 'My timetable',
         grades: 'Grade entry',
         profile: 'My profile',
@@ -135,7 +126,7 @@ export class ProfesseurComponent implements OnInit {
       ar: {
         professor_space: 'فضاء الأستاذ',
         dashboard: 'لوحة التحكم',
-        assistant: 'مساعد FASTO',
+        assistant: 'مساعد FPST SmartDesk',
         timetable: 'جدولي',
         grades: 'إدخال الأعداد',
         profile: 'ملفي الشخصي',
@@ -207,6 +198,8 @@ export class ProfesseurComponent implements OnInit {
       }
     });
   }
+
+  goBack() { this.location.back(); }
 
   logout() {
     this.authService.logout();

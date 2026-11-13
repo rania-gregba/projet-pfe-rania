@@ -1,6 +1,6 @@
 package com.chatbot.backend;
 
-// Classe qui permet de démarrer l'application Spring Boot.
+
 import org.springframework.boot.SpringApplication;
 // Elle active automatiquement :
 // - configuration automatique
@@ -40,6 +40,7 @@ public class BackendApplication {
             
             userRepository.save(admin);
             System.out.println("✅ Compte Admin vérifié/mis à jour (admin / admin123)");
+
         };
     }
 }

@@ -1,5 +1,12 @@
 <div class="register-container" [dir]="currentLang === 'ar' ? 'rtl' : 'ltr'">
 
+  <button class="global-back-btn" (click)="goBack()">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M19 12H5M12 19l-7-7 7-7"/>
+    </svg>
+    Retour
+  </button>
+
   <!-- ─── LEFT PANEL ─── -->
   <div class="register-left">
     <div class="register-left-content">
@@ -9,7 +16,7 @@
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           </svg>
         </div>
-        <span class="brand-logo-name">FASTO</span>
+        <span class="brand-logo-name">FPST SmartDesk</span>
       </div>
       <h1 class="register-left-title">
         Rejoignez la<br><span>Faculté en ligne</span>
@@ -54,7 +61,7 @@
         </div>
         <div>
           <h2 class="gradient-text">Créer un compte</h2>
-          <p class="card-subtitle">Portail académique FASTO</p>
+          <p class="card-subtitle">Portail académique FPST SmartDesk</p>
         </div>
       </div>
 

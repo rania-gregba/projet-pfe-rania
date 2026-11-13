@@ -23,9 +23,9 @@ public class DocumentController {
     private final DocumentService documentService;
     private final DocumentRepository documentRepository;
 
-    // ============================================
+
     // GÉNÉRER UN DOCUMENT
-    // ============================================
+
     @PostMapping("/generate")
     public ResponseEntity<DocumentRequest> generateDocument(
             @RequestBody Map<String, String> request

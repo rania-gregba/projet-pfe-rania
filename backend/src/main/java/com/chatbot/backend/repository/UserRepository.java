@@ -16,6 +16,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Boolean existsByUsername(String username);
     Boolean existsByEmail(String email);
     java.util.List<User> findByRole(com.chatbot.backend.model.User.Role role);
+    Optional<User> findByCinIgnoreCase(String cin);
 }
-//UserRepository = robot automatique base de données
-//Sans écrire SQL tu peux : ajouter utilisateur chercher utilisateur  vérifier existence supprimer utilisateur

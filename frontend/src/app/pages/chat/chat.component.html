@@ -8,7 +8,7 @@
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
         </svg>
       </div>
-      <span class="brand-name" *ngIf="isSidebarOpen">FASTO <span class="v-badge">v2.0</span></span>
+      <span class="brand-name" *ngIf="isSidebarOpen">FPST SmartDesk <span class="v-badge">v2.0</span></span>
       <button class="icon-btn-sm toggle-btn" (click)="isSidebarOpen = !isSidebarOpen">
         <svg *ngIf="isSidebarOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
         <svg *ngIf="!isSidebarOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
@@ -407,17 +407,12 @@
               <option value="attestation_presence">Attestation de présence</option>
               <option value="attestation_stage">Attestation de stage</option>
               <option value="demande_releve_notes">Relevé de notes</option>
-              <option value="demande_conge_academique">Demande de congé académique</option>
               <option value="declaration_honneur">Déclaration sur l'honneur</option>
             </optgroup>
             <optgroup label="Lettres et courriers">
               <option value="lettre_motivation">Lettre de motivation</option>
               <option value="lettre_demande">Lettre de demande</option>
               <option value="lettre_reclamation">Lettre de réclamation</option>
-            </optgroup>
-            <optgroup label="Documents civils">
-              <option value="attestation_residence">Attestation de résidence</option>
-              <option value="copie_conforme">Copie conforme</option>
             </optgroup>
           </ng-container>
 
@@ -428,9 +423,7 @@
               <option value="attestation_salaire">Attestation de salaire</option>
               <option value="demande_conge">Demande de congé</option>
             </optgroup>
-            <optgroup label="CV & Lettres">
-              <option value="cv">Curriculum Vitae (CV)</option>
-              <option value="lettre_motivation">Lettre de motivation</option>
+            <optgroup label="Lettres">
               <option value="lettre_demande">Lettre de demande</option>
               <option value="lettre_reclamation">Lettre de réclamation</option>
             </optgroup>
@@ -491,6 +484,10 @@
           <input type="text" [(ngModel)]="salary" placeholder="ex: 2500">
         </div>
         <div class="form-group" *ngIf="documentType === 'demande_conge'">
+          <label>Motif de la demande</label>
+          <input type="text" [(ngModel)]="leaveReason" placeholder="ex: Raisons personnelles / Congé annuel">
+        </div>
+        <div class="form-group" *ngIf="documentType === 'demande_conge'">
           <label>Type de congé</label>
           <select [(ngModel)]="requestedLeaveType">
             <option value="Congé annuel">Congé annuel</option>
@@ -513,7 +510,7 @@
       <ng-container *ngIf="getFormContext() === 'SCHOOL'">
         <div class="form-group">
           <label>Année universitaire</label>
-          <input type="text" [(ngModel)]="academicYear" placeholder="ex: 2024/2025">
+          <input type="text" [(ngModel)]="academicYear" placeholder="ex: 2025/2026">
         </div>
         <div class="form-group" *ngIf="documentType === 'demande_conge_academique'">
           <label>Type de congé</label>
@@ -552,6 +549,10 @@
 
       <!-- ── CHAMPS CONTEXTUELS : CIVIL ── -->
       <ng-container *ngIf="getFormContext() === 'CIVIL'">
+        <div class="form-group" *ngIf="documentType === 'copie_conforme'">
+          <label>Type de document original</label>
+          <input type="text" [(ngModel)]="originalDocType" placeholder="ex: Diplôme / Carte d'identité / Relevé de notes">
+        </div>
         <div class="form-group">
           <label>Adresse complète</label>
           <textarea [(ngModel)]="address" rows="2" placeholder="Numéro, Rue, Ville, Code Postal"></textarea>
@@ -573,6 +574,11 @@
           <label>Objet de la lettre</label>
           <input type="text" [(ngModel)]="jobTitle"
                  placeholder="ex: Candidature pour un stage en développement">
+        </div>
+        <div class="form-group" *ngIf="documentType === 'lettre_reclamation'">
+          <label>Description du problème</label>
+          <textarea [(ngModel)]="complaintDescription" rows="3"
+                    placeholder="Décrivez votre problème avec précision..."></textarea>
         </div>
         <div class="form-group">
           <label>Email de contact</label>

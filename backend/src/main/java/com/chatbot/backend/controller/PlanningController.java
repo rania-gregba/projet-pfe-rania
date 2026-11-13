@@ -20,9 +20,9 @@ public class PlanningController {
 
     private final PlanningService planningService;
 
-    // ============================================
+
     // PLANNING PAR FILIÈRE
-    // ============================================
+
     @GetMapping("/filiere/{id}")
     public ResponseEntity<List<EmploiDuTemps>> getPlanningByFiliere(@PathVariable Long id) {
         return ResponseEntity.ok(planningService.getPlanningByFiliere(id));
@@ -44,17 +44,16 @@ public class PlanningController {
         return ResponseEntity.ok(planningService.getPlanningBySalle(id));
     }
 
-    // ============================================
+
     // TOUS LES CRÉNEAUX
-    // ============================================
+
     @GetMapping("/all")
     public ResponseEntity<List<EmploiDuTemps>> getAllCreneaux() {
         return ResponseEntity.ok(planningService.getAllCreneaux());
     }
 
-    // ============================================
     // AJOUTER UN CRÉNEAU
-    // ============================================
+
     @PostMapping("/creneaux")
     public ResponseEntity<?> ajouterCreneau(@RequestBody Map<String, Object> request) {
         try {

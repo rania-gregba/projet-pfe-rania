@@ -22,12 +22,16 @@ public class Note {
     @JoinColumn(name = "etudiant_id", nullable = false)
     private User etudiant;
 
-    // Matière concernée
+    // Matière concernée (optionnelle si identifiée par nom)
     @ManyToOne
-    @JoinColumn(name = "matiere_id", nullable = false)
+    @JoinColumn(name = "matiere_id", nullable = true)
     private Matiere matiere;
 
-    // Type d'évaluation (DS, Examen, TP, Projet, etc.)
+    // Nom de la matière (utile si la matière n'est pas en base)
+    @Column(nullable = true)
+    private String nomMatiere;
+
+    // Type d'évaluation (DS, Examen, TP, Projet, Moyenne, etc.)
     @Column(nullable = false)
     private String typeEvaluation;
 
@@ -35,13 +39,21 @@ public class Note {
     @Column(nullable = false)
     private Double valeur;
 
-    // Professeur qui a saisi la note
+    // Moyenne associée (optionnelle)
+    @Column(nullable = true)
+    private Double moyenne;
+
+    // Professeur qui a saisi la note (optionnel — null pour les imports admin)
     @ManyToOne
-    @JoinColumn(name = "professeur_id", nullable = false)
+    @JoinColumn(name = "professeur_id", nullable = true)
     private User professeur;
-    
+
     // Commentaire éventuel
     private String commentaire;
+
+    // Source : "IMPORT" ou "MANUEL"
+    @Column(nullable = false)
+    private String source = "MANUEL";
 
     @Column(updatable = false)
     private LocalDateTime dateSaisie;

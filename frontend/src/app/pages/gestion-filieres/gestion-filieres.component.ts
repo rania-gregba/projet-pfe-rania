@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Location } from '@angular/common';
 import { FiliereService } from '../../services/filiere.service';
 import { AuthService } from '../../services/auth.service';
 import { LanguageService } from '../../services/language.service';
@@ -36,7 +37,8 @@ export class GestionFilieresComponent implements OnInit {
     private filiereService: FiliereService,
     private authService: AuthService,
     private languageService: LanguageService,
-    private router: Router
+    private router: Router,
+    private location: Location
   ) {
     this.languageService.currentLang$.subscribe(lang => {
       this.currentLang = lang;
@@ -231,5 +233,5 @@ export class GestionFilieresComponent implements OnInit {
   }
 
   cancel() { this.showForm = false; this.resetForm(); }
-  goBack() { this.router.navigate(['/admin']); }
+  goBack() { this.router.navigate(['/admin'], { queryParams: { tab: 'gestion' } }); }
 }

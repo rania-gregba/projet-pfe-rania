@@ -17,7 +17,7 @@ export class AppComponent {
   public languageService = inject(LanguageService);
   public authService = inject(AuthService);
 
-  pageTitle = 'Portail FASTO';
+  pageTitle = 'Portail FPST SmartDesk';
   currentLang = this.languageService.getLanguage();
 
   constructor() {

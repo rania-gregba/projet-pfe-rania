@@ -12,27 +12,28 @@ export class NoteService {
 
   constructor(private http: HttpClient) {}
 
+  /** Récupère les notes d'un étudiant (espace étudiant) */
   getNotesByEtudiant(etudiantId: number): Observable<any> {
     return this.http.get(`${this.apiUrl}/etudiant/${etudiantId}`);
   }
 
-  getNotesByProfesseur(professeurId: number): Observable<any> {
-    return this.http.get(`${this.apiUrl}/professeur/${professeurId}`);
+  /** Récupère toutes les notes (espace admin) */
+  getAllNotes(): Observable<any> {
+    return this.http.get(this.apiUrl);
   }
 
-  ajouterNote(noteData: any): Observable<any> {
-    return this.http.post(this.apiUrl, noteData);
-  }
-
-  updateNote(id: number, data: any): Observable<any> {
-    return this.http.put(`${this.apiUrl}/${id}`, data);
-  }
-
+  /** Supprime une note (admin) */
   supprimerNote(id: number): Observable<any> {
     return this.http.delete(`${this.apiUrl}/${id}`);
   }
 
-  getAllNotes(): Observable<any> {
-    return this.http.get(this.apiUrl);
+  /**
+   * Import d'un fichier Excel (.xlsx) ou CSV (.csv) par l'administrateur.
+   * Retourne un rapport : { totalLignes, inserted, updated, skipped, errors[] }
+   */
+  importerNotes(file: File): Observable<any> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post(`${this.apiUrl}/import`, formData);
   }
 }
